@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Битва с боссом «Мимо» • Единицы измерения информации (7 класс)</title>
+<script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: #f8fafc; height: 100%; overflow: hidden; }
+  .hidden { display: none !important; }
+  .btn { padding: 10px 16px; border-radius: 10px; border: 2px solid #475569; background: #1e293b; color: #f8fafc; font-weight: 700; font-size: 14px; cursor: pointer; transition: .12s; text-align: center; }
+  .btn:hover { background: #334155; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: #2563eb; border-color: #60a5fa; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-success { background: #16a34a; border-color: #4ade80; color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-danger { background: #dc2626; border-color: #f87171; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  input[type="text"], input[type="number"] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 2px solid #475569; background: #0f172a; color: #f8fafc; font-size: 16px; font-weight: 600; outline: none; }
+  input:focus { border-color: #38bdf8; }
+
+  /* Роль */
+  #roleOverlay { position: fixed; inset: 0; z-index: 500; background: radial-gradient(circle at top, #1e3a8a, #0f172a 75%); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .role-card { background: #0f172a; border: 2px solid #475569; border-radius: 18px; padding: 24px; width: min(520px, 96vw); text-align: center; box-shadow: 0 14px 0 rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 14px; }
+  .role-card h1 { color: #fef08a; font-size: 24px; }
+  .role-card p { color: #94a3b8; font-size: 14px; line-height: 1.4; }
+  .role-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  .role-btns .btn { padding: 16px; font-size: 17px; }
+
+  /* Хост */
+  #hostApp { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+  .topbar { height: 36px; background: #f8fafc; color: #334155; border-bottom: 2px solid #cbd5e1; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 13px; flex-shrink: 0; }
+  .topbar-left span { margin-right: 16px; }
+  .topbar-left span:first-child { font-weight: 700; color: #0f172a; }
+  .topbar-badge { background: #e2e8f0; padding: 3px 10px; border-radius: 12px; font-weight: 700; font-size: 12px; }
+  .game-container { position: relative; flex: 1; width: 100%; overflow: hidden; background: #7dd3fc; }
+  #bgCanvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; z-index: 1; }
+  .students-layer { position: absolute; top: 17%; left: 1.2%; width: 72%; max-height: 52%; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 5px 4px; z-index: 5; overflow-y: auto; padding: 2px; scrollbar-width: none; }
+  .students-layer::-webkit-scrollbar { display: none; }
+  .student { position: relative; width: 62px; display: flex; flex-direction: column; align-items: center; transition: transform 0.15s; }
+  .student.attacking { animation: jumpAttack 0.65s ease; z-index: 12; }
+  .student.hit { animation: shake 0.45s ease; }
+  .student.answered-correct .name-tag { background: #bbf7d0; border-color: #16a34a; }
+  .student.answered-wrong .name-tag { background: #fecaca; border-color: #dc2626; }
+  .avatar-canvas { width: 32px; height: 44px; image-rendering: pixelated; filter: drop-shadow(1px 2px 0 rgba(0,0,0,0.28)); }
+  .name-row { display: flex; align-items: center; gap: 3px; margin-top: -4px; }
+  .status-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,0.5); flex-shrink: 0; }
+  .name-tag { background: rgba(255,255,255,0.9); border: 1px solid #94a3b8; border-radius: 4px; padding: 1px 4px; font-size: 10px; font-weight: 700; color: #1e293b; white-space: nowrap; max-width: 58px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(0,0,0,0.18); }
+  .boss-zone { position: absolute; right: 1.5%; bottom: 15%; width: 260px; height: 400px; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; pointer-events: none; }
+  .boss-canvas { width: 210px; height: 270px; image-rendering: pixelated; filter: drop-shadow(4px 8px 0 rgba(0,0,0,0.3)); }
+  .boss-zone.damaged .boss-canvas { animation: bossHit 0.4s ease; }
+  .boss-zone.healed .boss-canvas { animation: bossHeal 0.4s ease; }
+  .hp-box { position: absolute; top: 12px; right: 16px; width: 240px; background: #083344; border: 3px solid #94a3b8; border-radius: 8px; padding: 6px 10px; color: #fff; z-index: 15; box-shadow: 0 4px 0 rgba(0,0,0,0.35); }
+  .hp-title { font-size: 18px; font-weight: 900; letter-spacing: 1px; text-align: center; text-shadow: 2px 2px 0 #000; margin-bottom: 4px; }
+  .hp-bar-bg { width: 100%; height: 15px; background: #042f2e; border: 2px solid #000; overflow: hidden; }
+  .hp-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #4ade80); transition: width 0.35s ease; }
+  .hp-bar-fill.low { background: linear-gradient(90deg, #dc2626, #f87171); }
+  .floating-layer { position: absolute; inset: 0; pointer-events: none; z-index: 18; }
+  .dmg-text { position: absolute; font-size: 32px; font-weight: 900; color: #fff; text-shadow: 3px 3px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; animation: floatUp 1.15s forwards; pointer-events: none; white-space: nowrap; }
+  .dmg-heal { color: #4ade80; }
+  .hud-bottom { position: absolute; bottom: 12px; left: 14px; right: 245px; background: rgba(15, 23, 42, 0.94); border: 2px solid #64748b; border-radius: 14px; padding: 12px 16px; color: #f8fafc; z-index: 20; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 0 rgba(0,0,0,0.45); }
+  .question-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #94a3b8; gap: 10px; flex-wrap: wrap; }
+  .hud-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hud-btn { background: #334155; color: #e2e8f0; border: 1px solid #64748b; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .hud-btn:hover { background: #475569; }
+  .question-text { font-size: 19px; font-weight: 800; color: #fef08a; line-height: 1.25; }
+  .answers-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .answer-card { background: #1e293b; border: 2px solid #475569; border-radius: 8px; padding: 8px 10px; font-size: 14px; font-weight: 700; color: #e2e8f0; display: flex; align-items: center; gap: 8px; }
+  .answer-card .opt-letter { background: #334155; color: #38bdf8; width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 900; flex-shrink: 0; }
+  .answer-card.revealed-correct { background: #14532d; border-color: #4ade80; color: #bbf7d0; }
+  .answer-card.revealed-correct .opt-letter { background: #16a34a; color: #fff; }
+  .routine-btn { position: absolute; right: 28px; bottom: 22px; background: #f8fafc; color: #1e293b; border: 2px solid #94a3b8; border-radius: 10px; padding: 11px 20px; font-size: 15px; font-weight: 800; cursor: pointer; z-index: 25; box-shadow: 0 4px 0 #64748b; }
+  .routine-btn:hover { background: #e2e8f0; }
+  .routine-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #64748b; }
+
+  /* Оверлеи */
+  .overlay { position: fixed; inset: 0; z-index: 200; background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .card { background: #0f172a; border: 2px solid #475569; border-radius: 16px; padding: 20px 24px; color: #e2e8f0; width: min(960px, 96vw); box-shadow: 0 12px 0 rgba(0,0,0,0.45); max-height: 94vh; overflow-y: auto; }
+  .card h1 { font-size: 25px; color: #fef08a; margin-bottom: 4px; }
+  .card h2 { font-size: 20px; color: #fef08a; margin-bottom: 8px; }
+  .sub { color: #94a3b8; font-size: 14px; margin-bottom: 14px; }
+  .lobby-grid { display: grid; grid-template-columns: 1fr 280px; gap: 18px; }
+  @media (max-width: 780px) { .lobby-grid { grid-template-columns: 1fr; } }
+  .room-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .room-code { font-family: monospace; font-size: 28px; font-weight: 900; letter-spacing: 5px; color: #facc15; background: #1e293b; border: 2px dashed #64748b; border-radius: 8px; padding: 2px 12px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 12px; background: #1e293b; border: 1px solid #475569; color: #7dd3fc; }
+  .badge.ok { color: #4ade80; border-color: #166534; }
+  .badge.warn { color: #fca5a5; border-color: #7f1d1d; }
+  .settings-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 14px; background: #1e293b; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
+  .settings-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #94a3b8; }
+  .settings-grid input { padding: 6px 8px; font-size: 14px; }
+  .lobby-players { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; min-height: 60px; max-height: 155px; overflow-y: auto; padding: 6px; border: 1px dashed #334155; border-radius: 10px; }
+  .lobby-empty { color: #64748b; font-size: 13px; padding: 10px; }
+  .lobby-chip { display: flex; align-items: center; gap: 6px; background: #1e293b; border: 1px solid #475569; border-radius: 20px; padding: 4px 10px 4px 6px; font-weight: 600; font-size: 13px; }
+  .chip-avatar { width: 20px; height: 28px; image-rendering: pixelated; }
+  .chip-remove { background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 13px; padding: 0 2px; }
+  .chip-remove:hover { color: #f87171; }
+  .lobby-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .hint { font-size: 12px; color: #64748b; margin-top: 12px; line-height: 1.45; }
+  .qr-panel { background: #1e293b; border: 2px solid #475569; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .qr-title { font-size: 13px; font-weight: 800; color: #facc15; letter-spacing: .4px; }
+  .qr-frame { width: 210px; height: 210px; background: #fff; border-radius: 10px; padding: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .qr-frame svg, .qr-frame img { width: 100%; height: 100%; display: block; }
+  .qr-url-input { width: 100%; font-size: 11px; padding: 5px 7px; margin-top: 4px; background: #0f172a; border: 1px solid #475569; color: #cbd5e1; border-radius: 6px; user-select: text; }
+  .qr-fs-card { background: #fff; border-radius: 24px; padding: 26px 32px; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.65); max-width: 96vw; }
+  .qr-fs-title { font-size: 28px; font-weight: 900; color: #0f172a; text-align: center; }
+  .qr-fs-sub { font-size: 17px; color: #334155; font-weight: 600; text-align: center; }
+  .qr-fs-frame { width: min(68vmin, 440px); height: min(68vmin, 440px); background: #fff; display: flex; align-items: center; justify-content: center; padding: 8px; }
+  .qr-fs-frame svg, .qr-fs-frame img { width: 100%; height: 100%; }
+  .qr-fs-code { font-family: monospace; font-size: 40px; font-weight: 900; letter-spacing: 10px; color: #0f172a; background: #fef08a; padding: 4px 22px; border-radius: 12px; }
+
+  .avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .avatar-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; border: 2px solid #334155; background: #1e293b; cursor: pointer; transition: .15s; }
+  .avatar-cell:hover { border-color: #38bdf8; transform: translateY(-2px); }
+  .avatar-cell.selected { border-color: #facc15; background: #3f3f1a; box-shadow: 0 0 0 2px rgba(250,204,21,.35); }
+  .avatar-cell.taken { opacity: .32; cursor: not-allowed; filter: grayscale(.85); }
+  .avatar-cell.taken:hover { transform: none; border-color: #334155; }
+  .avatar-cell canvas { width: 32px; height: 44px; image-rendering: pixelated; }
+  .avatar-label { font-size: 11px; color: #cbd5e1; font-weight: 700; }
+
+  .results-table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 14px; }
+  .results-table th, .results-table td { border-bottom: 1px solid #334155; padding: 8px 10px; text-align: center; }
+  .results-table th { background: #1e293b; color: #94a3b8; font-size: 12px; text-transform: uppercase; }
+  .results-table td:first-child { font-weight: 900; color: #facc15; }
+  .results-player-cell { display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+  /* Клиент */
+  #clientApp { position: fixed; inset: 0; z-index: 300; overflow-y: auto; background: radial-gradient(circle at top, #1e3a8a, #0f172a 75%); display: flex; flex-direction: column; align-items: center; padding: 14px; }
+  .mobile-box { width: min(440px, 100%); background: #0f172a; border: 2px solid #475569; border-radius: 16px; padding: 16px; color: #f8fafc; box-shadow: 0 10px 0 rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 10px; }
+  .mobile-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #94a3b8; border-bottom: 1px solid #1e293b; padding-bottom: 8px; }
+  .mobile-hp-box { background: #083344; border: 2px solid #64748b; border-radius: 8px; padding: 6px 10px; }
+  .mobile-stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #1e293b; border-radius: 10px; padding: 8px; text-align: center; font-size: 11px; color: #94a3b8; }
+  .mobile-stats-bar b { display: block; font-size: 15px; color: #f8fafc; margin-top: 2px; }
+  .mobile-stats-bar .c-good b { color: #4ade80; }
+  .mobile-stats-bar .c-bad b { color: #f87171; }
+  .mobile-q-text { font-size: 18px; font-weight: 800; color: #fef08a; line-height: 1.3; padding: 8px 4px; }
+  .mobile-answers { display: flex; flex-direction: column; gap: 9px; }
+  .mobile-ans-btn { width: 100%; padding: 14px 14px; border-radius: 10px; border: 2px solid #64748b; background: #1e293b; color: #fff; font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: .12s; }
+  .mobile-ans-btn:active { transform: scale(0.99); }
+  .mobile-ans-btn .letter { width: 28px; height: 28px; border-radius: 6px; background: #334155; color: #38bdf8; display: flex; align-items: center; justify-content: center; font-weight: 900; flex-shrink: 0; }
+  .mobile-ans-btn.correct { background: #14532d; border-color: #4ade80; color: #bbf7d0; }
+  .mobile-ans-btn.wrong { background: #7f1d1d; border-color: #f87171; color: #fecaca; }
+  .mobile-ans-btn.dimmed { opacity: 0.45; }
+  .mobile-feedback { padding: 12px; border-radius: 10px; font-weight: 800; text-align: center; font-size: 16px; }
+  .mobile-feedback.ok { background: #14532d; color: #86efac; border: 2px solid #22c55e; }
+  .mobile-feedback.err { background: #7f1d1d; color: #fca5a5; border: 2px solid #ef4444; }
+  .mobile-note { font-size: 13px; color: #fca5a5; text-align: center; min-height: 18px; }
+  .client-big-avatar { width: 76px; height: 104px; image-rendering: pixelated; align-self: center; filter: drop-shadow(2px 4px 0 rgba(0,0,0,.4)); }
+  .code-input-wrap { display: flex; gap: 8px; align-items: center; }
+  .code-input-wrap input { text-transform: uppercase; letter-spacing: 6px; font-family: monospace; font-size: 22px; text-align: center; }
+
+  @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(0.8); } 30% { transform: translateY(-18px) scale(1.15); } 100% { opacity: 0; transform: translateY(-68px) scale(1); } }
+  @keyframes jumpAttack { 0% { transform: translate(0, 0) scale(1); } 35% { transform: translate(140px, -38px) scale(1.25); } 70% { transform: translate(170px, -15px) scale(1.1); } 100% { transform: translate(0, 0) scale(1); } }
+  @keyframes bossHit { 0%, 100% { transform: translateX(0); filter: brightness(1); } 30% { transform: translateX(15px); filter: brightness(2) sepia(1) hue-rotate(-50deg); } 65% { transform: translateX(-10px); } }
+  @keyframes bossHeal { 0%, 100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.06); filter: brightness(1.4) drop-shadow(0 0 12px #4ade80); } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+</style>
+</head>
+<body>
+
+<!-- ================= ВЫБОР РОЛИ ================= -->
+<div id="roleOverlay">
+  <div class="role-card">
+    <h1>⚔️ Битва с боссом «Мимо»</h1>
+    <p>Единицы измерения информации • 7 класс</p>
+    <div class="role-btns">
+      <button class="btn btn-primary" id="roleTeacherBtn">🖥️ Я УЧИТЕЛЬ (проектор / доска)</button>
+      <button class="btn btn-success" id="roleStudentBtn">📱 Я УЧЕНИК — войти в игру</button>
+    </div>
+    <p style="font-size:12px;color:#64748b">Учитель создаёт комнату и показывает код. Ученики вводят код, имя и выбирают персонажа.</p>
+  </div>
+</div>
+
+<!-- ================= ХОСТ ================= -->
+<div id="hostApp" class="hidden">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span>Содержание сборника</span>
+      <span>Модули</span>
+      <span>Онлайн-урок</span>
+    </div>
+    <div class="topbar-badge">21 / 26 • БИТВА С БОССОМ • 7 КЛАСС</div>
+  </div>
+  <div class="game-container" id="gameContainer">
+    <canvas id="bgCanvas"></canvas>
+    <div class="hp-box">
+      <div class="hp-title" id="hpText">HP 1000 / 1000</div>
+      <div class="hp-bar-bg"><div class="hp-bar-fill" id="hpFill" style="width:100%"></div></div>
+    </div>
+    <div class="students-layer" id="studentsLayer"></div>
+    <div class="boss-zone" id="bossZone"><canvas class="boss-canvas" id="bossCanvas" width="42" height="54"></canvas></div>
+    <div class="floating-layer" id="floatingLayer"></div>
+    <div class="hud-bottom">
+      <div class="question-header">
+        <span id="bossSpeech">Босс «Мимо» ждёт ответов учеников!</span>
+        <div class="hud-right">
+          <span id="answeredCounter">Ответили: 0 / 0</span>
+          <span id="roundCounter">Раунд: 0</span>
+          <button class="hud-btn" id="openLobbyBtn">👥 Лобби (0)</button>
+          <button class="hud-btn" id="showQrHudBtn">📱 QR / Код</button>
+          <button class="hud-btn" id="finishEarlyBtn">🏁 Итоги</button>
+        </div>
+      </div>
+      <div class="question-text" id="questionText">Нажмите «Начать битву» в лобби…</div>
+      <div class="answers-row" id="answersRow"></div>
+    </div>
+    <button class="routine-btn" id="routineBtn">Следующий вопрос ▶</button>
+  </div>
+</div>
+
+<!-- ================= ЛОББИ ================= -->
+<div class="overlay hidden" id="lobbyOverlay">
+  <div class="card">
+    <h1>⚔️ Битва с боссом «Мимо»</h1>
+    <p class="sub">Единицы измерения информации • 7 класс</p>
+    <div class="lobby-grid">
+      <div>
+        <div class="room-row">
+          <span>Код комнаты:</span>
+          <span class="room-code" id="roomCodeDisplay">----</span>
+          <span class="badge" id="hostNetBadge">подключение…</span>
+        </div>
+        <div class="settings-grid">
+          <label>HP босса<input type="number" id="cfgMaxHp" value="1000" min="100" max="10000" step="50"></label>
+          <label>Урон (−HP)<input type="number" id="cfgDmg" value="15" min="5" max="200" step="5"></label>
+          <label>Лечение (+HP)<input type="number" id="cfgHeal" value="10" min="1" max="200" step="5"></label>
+        </div>
+        <div class="lobby-players" id="lobbyPlayers"></div>
+        <div class="lobby-actions">
+          <button class="btn btn-primary" id="addPlayerBtn">+ Добавить игрока вручную</button>
+          <button class="btn btn-success" id="startBattleBtn" disabled>▶ Начать битву</button>
+        </div>
+        <div class="hint">
+          Ученики открывают ссылку (QR), нажимают «Я ученик», вводят код комнаты <b id="hintRoomCode">----</b>, имя, выбирают персонажа и жмут «В бой».
+        </div>
+      </div>
+      <div class="qr-panel">
+        <div class="qr-title">📱 QR + КОД КОМНАТЫ</div>
+        <div class="qr-frame" id="qrFrame"></div>
+        <div class="room-code" id="qrRoomCaption">----</div>
+        <button class="btn btn-primary" id="showBigQrBtn" style="width:100%">🔍 Крупный QR / Код</button>
+        <button class="btn" id="copyLinkBtn" style="width:100%">📋 Копировать ссылку</button>
+        <div style="font-size:10px;color:#64748b;text-align:left;width:100%;margin-top:4px">
+          Публичная ссылка на файл (если открыто в iframe):
+        </div>
+        <input type="text" class="qr-url-input" id="qrUrlInput" placeholder="https://...brewpage.app/...">
+        <button class="btn" id="qrRegenBtn" style="width:100%;padding:6px;font-size:12px">↻ Обновить QR</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= РУЧНОЕ ДОБАВЛЕНИЕ ================= -->
+<div class="overlay hidden" id="hostJoinOverlay" style="z-index:250">
+  <div class="card" style="width:min(480px,94vw)">
+    <h2>Добавить игрока</h2>
+    <input type="text" id="hostJoinName" maxlength="14" placeholder="Имя игрока">
+    <div class="avatar-grid" id="hostJoinGrid"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn" id="hostJoinCancel">Отмена</button>
+      <button class="btn btn-success" id="hostJoinConfirm">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= КРУПНЫЙ QR ================= -->
+<div class="overlay hidden" id="qrFullscreen" style="z-index:400;background:rgba(15,23,42,0.96)">
+  <div class="qr-fs-card">
+    <div class="qr-fs-title">⚔️ Битва с боссом «Мимо»</div>
+    <div class="qr-fs-sub">📱 Отсканируйте QR или введите код комнаты вручную</div>
+    <div class="qr-fs-frame" id="qrFsFrame"></div>
+    <div class="qr-fs-sub">КОД КОМНАТЫ:</div>
+    <div class="qr-fs-code" id="qrFsCode">----</div>
+    <button class="btn btn-danger" id="qrFsClose">✕ Закрыть</button>
+  </div>
+</div>
+
+<!-- ================= ИТОГИ ================= -->
+<div class="overlay hidden" id="resultsOverlay" style="z-index:350">
+  <div class="card" style="width:min(960px,96vw)">
+    <h1 id="resultsTitle">🎉 БОСС ПОВЕРЖЕН! Итоги</h1>
+    <p class="sub" id="resultsSubtitle"></p>
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>#</th><th>Игрок</th><th>Верных</th><th>Ошибок</th>
+          <th>Снял HP (XP)</th><th>Добавил HP</th><th>Точность</th>
+        </tr>
+      </thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn btn-primary" id="backToLobbyBtn">👥 В лобби</button>
+      <button class="btn btn-success" id="restartBattleBtn">⚔️ Реванш</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ЭКРАН УЧЕНИКА ================= -->
+<div id="clientApp" class="hidden">
+  <div class="mobile-box">
+    <div id="clientJoinView">
+      <h2 style="color:#fef08a;margin-bottom:6px">Присоединение к битве</h2>
+      <div class="mobile-header">
+        <span>Введите код комнаты с экрана учителя</span>
+        <span class="badge" id="clientNetBadge">не подключено</span>
+      </div>
+
+      <div style="margin-top:8px">
+        <label style="font-size:12px;color:#94a3b8">Код комнаты (5 букв/цифр):</label>
+        <div class="code-input-wrap">
+          <input type="text" id="clientRoomCodeInput" maxlength="5" placeholder="UCSSC">
+        </div>
+      </div>
+
+      <div>
+        <label style="font-size:12px;color:#94a3b8">Ваше имя:</label>
+        <input type="text" id="clientNameInput" maxlength="14" placeholder="Например: Аня">
+      </div>
+
+      <div style="font-size:12px;color:#94a3b8;margin-top:4px">Выберите персонажа:</div>
+      <div class="avatar-grid" id="clientAvatarGrid"></div>
+
+      <button class="btn btn-success" id="clientJoinBtn" style="width:100%;padding:14px;font-size:17px">⚔️ В бой!</button>
+      <div class="mobile-note" id="clientJoinNote"></div>
+    </div>
+
+    <div id="clientWaitView" class="hidden" style="text-align:center">
+      <canvas id="clientWaitAvatar" class="client-big-avatar" width="16" height="22"></canvas>
+      <h2 id="clientHello" style="color:#fef08a">Вы в отряде!</h2>
+      <p id="clientWaitText" style="color:#94a3b8;margin-top:6px">Ждите начала битвы…</p>
+    </div>
+
+    <div id="clientBattleView" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+      <div class="mobile-header">
+        <span>⚔️ <b id="clientPlayerLabel">Игрок</b></span>
+        <span class="badge" id="clientNetBadge2">онлайн</span>
+      </div>
+      <div class="mobile-hp-box">
+        <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin-bottom:4px">
+          <span>БОСС «МИМО»</span><span id="clientBossHpText">1000 / 1000</span>
+        </div>
+        <div class="hp-bar-bg"><div class="hp-bar-fill" id="clientHpFill" style="width:100%"></div></div>
+      </div>
+      <div class="mobile-stats-bar">
+        <div class="c-good">Верных<b id="stCorrect">0</b></div>
+        <div class="c-bad">Ошибок<b id="stWrong">0</b></div>
+        <div>Снял HP<b id="stDealt" style="color:#4ade80">0</b></div>
+        <div>Добавил<b id="stAdded" style="color:#f87171">0</b></div>
+      </div>
+      <div id="clientQuestionBox">
+        <div class="mobile-q-text" id="clientQuestionText">Ожидание вопроса…</div>
+        <div class="mobile-answers" id="clientAnswers"></div>
+        <div class="mobile-feedback hidden" id="clientFeedback"></div>
+      </div>
+      <div id="clientGameOverBox" class="hidden" style="text-align:center;padding:12px;background:#1e293b;border-radius:10px">
+        <h2 style="color:#fef08a">Битва завершена!</h2>
+        <p id="clientFinalLine" style="margin:8px 0;font-size:15px"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 1. ПЕРСОНАЖИ
+// ============================================================
+const AVATAR_STYLES = [
+  { id:'knight',   name:'Рыцарь',    skin:'#fcd34d', hair:'#94a3b8', shirt:'#2563eb', pants:'#1e3a8a', acc:'helmet' },
+  { id:'mage',     name:'Маг',       skin:'#fde68a', hair:'#c4b5fd', shirt:'#7c3aed', pants:'#4c1d95', acc:'wizardHat' },
+  { id:'archer',   name:'Лучник',    skin:'#f5d0a9', hair:'#166534', shirt:'#16a34a', pants:'#14532d', acc:'hood' },
+  { id:'healer',   name:'Лекарь',    skin:'#fde68a', hair:'#f59e0b', shirt:'#f8fafc', pants:'#64748b', acc:'cross' },
+  { id:'warrior',  name:'Воин',      skin:'#fcd34d', hair:'#7c2d12', shirt:'#dc2626', pants:'#7f1d1d', acc:'bandana' },
+  { id:'hacker',   name:'Хакер',     skin:'#f5d0a9', hair:'#0f172a', shirt:'#1e293b', pants:'#0f172a', acc:'glasses' },
+  { id:'robot',    name:'Робот',     skin:'#cbd5e1', hair:'#64748b', shirt:'#0ea5e9', pants:'#334155', acc:'antenna' },
+  { id:'princess', name:'Принцесса', skin:'#fde68a', hair:'#f472b6', shirt:'#ec4899', pants:'#9d174d', acc:'crown' }
+];
+function getStyle(id) { return AVATAR_STYLES.find(s => s.id === id) || AVATAR_STYLES[0]; }
+function drawAvatarPixels(ctx, s) {
+  ctx.clearRect(0, 0, 16, 22);
+  ctx.fillStyle = s.pants; ctx.fillRect(4, 17, 3, 4); ctx.fillRect(9, 17, 3, 4);
+  ctx.fillStyle = s.shirt; ctx.fillRect(4, 11, 8, 6);
+  ctx.fillStyle = s.skin;  ctx.fillRect(2, 12, 2, 4); ctx.fillRect(12, 12, 2, 4);
+  ctx.fillStyle = s.skin;  ctx.fillRect(5, 6, 6, 5);
+  ctx.fillStyle = s.hair;  ctx.fillRect(4, 4, 8, 3);
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(6, 8, 1, 1); ctx.fillRect(9, 8, 1, 1);
+  switch (s.acc) {
+    case 'helmet': ctx.fillStyle = '#94a3b8'; ctx.fillRect(4,3,8,5); ctx.fillStyle='#0f172a'; ctx.fillRect(6,7,4,1); ctx.fillStyle='#e2e8f0'; ctx.fillRect(4,3,8,1); break;
+    case 'wizardHat': ctx.fillStyle='#5b21b6'; ctx.fillRect(3,4,10,2); ctx.fillRect(5,2,6,2); ctx.fillRect(7,0,2,2); ctx.fillStyle='#facc15'; ctx.fillRect(7,3,2,1); break;
+    case 'hood': ctx.fillStyle='#166534'; ctx.fillRect(3,3,10,3); ctx.fillRect(3,6,2,4); ctx.fillRect(11,6,2,4); break;
+    case 'cross': ctx.fillStyle='#dc2626'; ctx.fillRect(7,12,2,4); ctx.fillRect(6,13,4,2); break;
+    case 'bandana': ctx.fillStyle='#dc2626'; ctx.fillRect(4,5,8,2); break;
+    case 'glasses': ctx.fillStyle='#0f172a'; ctx.fillRect(5,7,3,1); ctx.fillRect(8,7,3,1); ctx.fillRect(5,7,1,2); ctx.fillRect(10,7,1,2); ctx.fillRect(7,8,1,1); break;
+    case 'antenna': ctx.fillStyle='#64748b'; ctx.fillRect(7,1,2,3); ctx.fillStyle='#facc15'; ctx.fillRect(6,0,4,1); ctx.fillStyle='#0ea5e9'; ctx.fillRect(6,8,1,1); ctx.fillRect(9,8,1,1); ctx.fillStyle='#e2e8f0'; ctx.fillRect(5,11,6,1); break;
+    case 'crown': ctx.fillStyle='#facc15'; ctx.fillRect(4,2,8,2); ctx.fillRect(4,1,2,1); ctx.fillRect(7,1,2,1); ctx.fillRect(10,1,2,1); ctx.fillStyle='#dc2626'; ctx.fillRect(7,2,2,1); break;
+  }
+}
+const DOT_COLORS = ["#3b82f6", "#a855f7", "#ef4444", "#10b981", "#f59e0b", "#ec4899"];
+
+// ============================================================
+// 2. ВОПРОСЫ
+// ============================================================
+const QUESTIONS = [
+  { q: "Сколько бит содержится в 1 байте?", options: ["4 бита", "8 бит", "16 бит", "1024 бита"], correct: 1, hint: "1 байт = 8 бит" },
+  { q: "Сколько байт в 1 Кбайте (килобайте)?", options: ["1000 байт", "512 байт", "1024 байта", "8192 байт"], correct: 2, hint: "1 Кбайт = 1024 байта" },
+  { q: "Сколько Кбайт в 1 Мбайте?", options: ["1024 Кбайта", "100 Кбайт", "2048 Кбайт", "512 Кбайт"], correct: 0, hint: "1 Мбайт = 1024 Кбайта" },
+  { q: "Сколько бит в 1 Кбайте?", options: ["1024 бита", "8192 бита", "512 бит", "2048 бит"], correct: 1, hint: "1024 × 8 = 8192 бита" },
+  { q: "Переведите 3 байта в биты:", options: ["16 бит", "24 бита", "32 бита", "12 бит"], correct: 1, hint: "3 × 8 = 24 бита" },
+  { q: "Переведите 2048 байт в Кбайты:", options: ["1 Кбайт", "2 Кбайта", "4 Кбайта", "1024 Кбайта"], correct: 1, hint: "2048 / 1024 = 2 Кбайта" },
+  { q: "Переведите 4096 бит в байты:", options: ["512 байт", "256 байт", "1024 байта", "128 байт"], correct: 0, hint: "4096 / 8 = 512 байт" },
+  { q: "Что больше: 1024 бита или 128 байт?", options: ["1024 бита", "128 байт", "Они равны", "Нельзя сравнить"], correct: 2, hint: "128 × 8 = 1024 бита — они равны!" },
+  { q: "Сколько байт в 0,5 Кбайта?", options: ["256 байт", "512 байт", "1024 байта", "128 байт"], correct: 1, hint: "1024 / 2 = 512 байт" },
+  { q: "8192 бита — это сколько Кбайт?", options: ["1 Кбайт", "2 Кбайта", "0,5 Кбайта", "8 Кбайт"], correct: 0, hint: "8192 / 8 = 1024 байта = 1 Кбайт" },
+  { q: "Текст 10 символов. Мощность алфавита 64. Объем в битах?", options: ["40 бит", "60 бит", "80 бит", "64 бита"], correct: 1, hint: "64 = 2^6 (6 бит) × 10 = 60 бит" },
+  { q: "Текст 16 символов, алфавит 256. Объем в байтах:", options: ["8 байт", "16 байт", "32 байта", "256 байт"], correct: 1, hint: "256 = 2^8 (1 байт) × 16 = 16 байт" },
+  { q: "Слово «ИНФОРМАТИКА» (10 символов, алфавит 32). Объем в битах?", options: ["30 бит", "50 бит", "100 бит", "320 бит"], correct: 1, hint: "32 = 2^5 (5 бит) × 10 = 50 бит" },
+  { q: "Сколько Мбайт в 1 Гбайте?", options: ["1000 Мбайт", "512 Мбайт", "1024 Мбайта", "2048 Мбайт"], correct: 2, hint: "1 Гбайт = 1024 Мбайта" },
+  { q: "Сколько байт в 2 Кбайтах?", options: ["512 байт", "1024 байта", "2048 байт", "4096 байт"], correct: 2, hint: "2 × 1024 = 2048 байт" },
+  { q: "Переведите 16 бит в байты:", options: ["1 байт", "2 байта", "4 байта", "16 байт"], correct: 1, hint: "16 / 8 = 2 байта" },
+  { q: "Что меньше: 1000 байт или 1 Кбайт?", options: ["1000 байт", "1 Кбайт", "Они равны", "Нельзя сравнить"], correct: 0, hint: "1 Кбайт = 1024 байта > 1000 байт" },
+  { q: "Текст 32 символа, вес 1 символа 8 бит. Объем в байтах?", options: ["16 байт", "32 байта", "64 байта", "256 байт"], correct: 1, hint: "8 бит = 1 байт; 32 × 1 = 32 байта" },
+  { q: "Алфавит содержит 8 символов. Сколько бит весит 1 символ?", options: ["2 бита", "3 бита", "4 бита", "8 бит"], correct: 1, hint: "8 = 2^3 → 3 бита" },
+  { q: "Сколько байт в сообщении из 8 символов, если алфавит 16?", options: ["2 байта", "4 байта", "8 байт", "16 байт"], correct: 1, hint: "16 = 2^4 (4 бита) × 8 = 32 бита = 4 байта" }
+];
+
+// ============================================================
+// 3. ОПРЕДЕЛЕНИЕ ПАРАМЕТРОВ URL
+// ============================================================
+function readJoinCode() {
+  try {
+    const qp = new URLSearchParams(location.search);
+    let c = (qp.get('join') || '').trim().toUpperCase();
+    if (c) return c;
+    const hp = new URLSearchParams(location.hash.replace(/^#/, ''));
+    return (hp.get('join') || '').trim().toUpperCase();
+  } catch (e) { return ''; }
+}
+const URL_JOIN_CODE = readJoinCode();
+const IS_HOST_URL = /[?&#]host=1/i.test(location.search + location.hash);
+
+function genCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < 5; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+function genId() { return 'p_' + Math.random().toString(36).slice(2, 10); }
+function isShareableUrl(url) { return url && !/^(blob:|about:|data:|javascript:)/i.test(url); }
+
+// Брокеры MQTT (WSS, порт 443 и альтернативные)
+const MQTT_BROKERS = [
+  'wss://mqtt.eclipseprojects.io/mqtt',
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt'
+];
+
+// ============================================================
+// 4. СОСТОЯНИЕ
+// ============================================================
+let roomCode = '';
+let players = [];
+let battleStarted = false;
+let gameFinished = false;
+let bossMaxHp = 1000;
+let bossHp = 1000;
+let dmgCorrect = 15;
+let healWrong = 10;
+let roundNumber = 0;
+let currentRound = null;
+let questionQueue = [];
+
+let mqttClient = null;
+let bc = null;
+
+let myId = null, myName = '', myStyleId = null;
+let clientSelectedStyle = null;
+let clientJoined = false;
+let lastAnsweredRoundId = null;
+let lastLobby = null;
+let clientNetInitialized = false;
+
+// ============================================================
+// 5. ПИКСЕЛЬ-АРТ
+// ============================================================
+const bgCanvas = document.getElementById('bgCanvas');
+function drawBackground() {
+  if (!bgCanvas) return;
+  const ctx = bgCanvas.getContext('2d');
+  const w = 320, h = 180;
+  bgCanvas.width = w; bgCanvas.height = h;
+  ctx.fillStyle = '#7dd3fc'; ctx.fillRect(0, 0, w, 95);
+  ctx.fillStyle = '#e0f2fe';
+  [[40,20,30,8],[120,15,45,10],[220,25,35,9]].forEach(([cx,cy,cw,ch]) => {
+    ctx.fillRect(cx, cy, cw, ch); ctx.fillRect(cx + 8, cy - 5, cw - 16, 5);
+  });
+  ctx.fillStyle = '#0284c7';
+  for (let x = 0; x < w; x += 16) {
+    const peak = Math.sin(x * 0.04) * 14 + Math.cos(x * 0.09) * 6;
+    const topY = 68 - Math.abs(peak);
+    ctx.fillRect(x, topY, 16, 95 - topY);
+  }
+  ctx.fillStyle = '#38bdf8';
+  for (let x = 0; x < w; x += 16) {
+    const peak = Math.sin(x * 0.03 + 1.5) * 10;
+    const topY = 76 - Math.abs(peak);
+    ctx.fillRect(x, topY, 16, 95 - topY);
+  }
+  ctx.fillStyle = '#15803d'; ctx.fillRect(0, 82, w, 14);
+  ctx.fillStyle = '#166534';
+  for (let x = 0; x < w; x += 4) ctx.fillRect(x, 78 + (x % 3), 3, 8);
+  ctx.fillStyle = '#06b6d4'; ctx.fillRect(0, 96, w, 42);
+  ctx.fillStyle = '#67e8f9';
+  for (let y = 100; y < 135; y += 5)
+    for (let x = (y * 7) % 25; x < w; x += 28) ctx.fillRect(x, y, 10, 2);
+  ctx.fillStyle = '#84cc16'; ctx.fillRect(0, 136, w, 44);
+  ctx.fillStyle = '#65a30d';
+  for (let x = 0; x < w; x += 6) {
+    ctx.fillRect(x, 142 + (x % 5), 4, 2);
+    ctx.fillRect(x + 2, 154 + (x % 4), 4, 2);
+  }
+  ctx.fillStyle = '#78350f'; ctx.fillRect(18, 25, 10, 118);
+  ctx.fillStyle = '#1e3a8a'; ctx.fillRect(4, 12, 56, 24);
+  ctx.fillStyle = '#15803d'; ctx.fillRect(0, 18, 42, 22);
+  ctx.fillStyle = '#22c55e'; ctx.fillRect(8, 16, 26, 12);
+}
+
+const bossCanvas = document.getElementById('bossCanvas');
+function drawBoss() {
+  if (!bossCanvas) return;
+  const ctx = bossCanvas.getContext('2d');
+  ctx.clearRect(0, 0, 42, 54);
+  ctx.fillStyle = '#fef08a'; ctx.fillRect(15, 2, 12, 10);
+  ctx.fillStyle = '#dc2626'; ctx.fillRect(13, 1, 4, 4); ctx.fillRect(25, 1, 4, 4);
+  ctx.fillStyle = '#fff'; ctx.fillRect(17, 4, 8, 6);
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(20, 5, 2, 3); ctx.fillRect(21, 7, 3, 1);
+  ctx.fillStyle = '#f1f5f9'; ctx.fillRect(13,11,16,12); ctx.fillRect(9,15,6,14); ctx.fillRect(27,15,6,14);
+  ctx.fillStyle = '#fed7aa'; ctx.fillRect(14,15,14,10);
+  ctx.fillStyle = '#dc2626'; ctx.fillRect(16,18,3,2); ctx.fillRect(23,18,3,2);
+  ctx.fillStyle = '#7f1d1d'; ctx.fillRect(18,22,6,2);
+  ctx.fillStyle = '#4c1d95'; ctx.fillRect(10,26,22,20);
+  ctx.fillStyle = '#7c3aed'; ctx.fillRect(14,28,14,16);
+  ctx.fillStyle = '#dc2626'; ctx.fillRect(6,26,6,22); ctx.fillRect(30,26,6,22);
+  ctx.fillStyle = '#f59e0b'; ctx.fillRect(13,37,16,3);
+  ctx.fillStyle = '#fff'; ctx.fillRect(19,36,5,5);
+  ctx.fillStyle = '#b91c1c'; ctx.fillRect(4,20,3,30);
+  ctx.fillStyle = '#facc15'; ctx.fillRect(3,17,5,4);
+  ctx.fillStyle = '#15803d'; ctx.fillRect(31,29,8,11);
+  ctx.fillStyle = '#fef08a'; ctx.fillRect(33,31,5,7);
+}
+
+// ============================================================
+// 6. СЕТЬ (MQTT + BroadcastChannel)
+// ============================================================
+function topicHost(code) { return 'info7_battle_v5_' + code + '/toHost'; }
+function topicClients(code) { return 'info7_battle_v5_' + code + '/toClients'; }
+
+function setHostNetBadge(text, cls) {
+  const el = document.getElementById('hostNetBadge');
+  if (el) { el.textContent = text; el.className = 'badge' + (cls ? ' ' + cls : ''); }
+}
+function setClientNetBadge(text, cls) {
+  ['clientNetBadge', 'clientNetBadge2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = text; el.className = 'badge' + (cls ? ' ' + cls : ''); }
+  });
+}
+
+function connectMqttForCode(role, code, onMessage) {
+  if (typeof mqtt === 'undefined') {
+    if (role === 'host') setHostNetBadge('локальный режим', 'warn');
+    else setClientNetBadge('локальный режим', 'warn');
+    return;
+  }
+  let tried = 0;
+  function tryNext() {
+    if (tried >= MQTT_BROKERS.length) {
+      if (role === 'host') setHostNetBadge('нет связи', 'warn');
+      else setClientNetBadge('нет связи', 'warn');
+      return;
+    }
+    const url = MQTT_BROKERS[tried++];
+    try {
+      const client = mqtt.connect(url, {
+        clientId: 'ib7_' + role + '_' + Math.random().toString(16).slice(2, 10),
+        clean: true, connectTimeout: 4500, reconnectPeriod: 0
+      });
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) { settled = true; try { client.end(true); } catch (e) {} tryNext(); }
+      }, 4200);
+
+      client.on('connect', () => {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        mqttClient = client;
+        if (role === 'host') setHostNetBadge('онлайн ✓', 'ok');
+        else setClientNetBadge('онлайн ✓', 'ok');
+
+        const subTopic = role === 'host' ? topicHost(code) : topicClients(code);
+        client.subscribe(subTopic, { qos: 0 }, () => {
+          if (role === 'client') publishMqttFor(role, code, { type: 'HELLO' });
+        });
+      });
+      client.on('message', (t, payload) => {
+        try { onMessage(JSON.parse(payload.toString())); } catch (e) {}
+      });
+      client.on('error', () => {
+        if (!settled) { settled = true; clearTimeout(timer); try { client.end(true); } catch (e) {} tryNext(); }
+      });
+    } catch (e) { tryNext(); }
+  }
+  tryNext();
+}
+
+function publishMqttFor(role, code, msg) {
+  const topic = role === 'host' ? topicClients(code) : topicHost(code);
+  if (mqttClient && mqttClient.connected) {
+    try { mqttClient.publish(topic, JSON.stringify(msg), { qos: 0 }); } catch (e) {}
+  }
+  if (bc) { try { bc.postMessage(msg); } catch (e) {} }
+}
+
+// ============================================================
+// 7. QR-КОД
+// ============================================================
+function buildJoinLink() {
+  const manual = document.getElementById('qrUrlInput')?.value.trim();
+  let base = '';
+  if (manual) {
+    base = manual.split('#')[0].split('?')[0];
+  } else if (isShareableUrl(location.href)) {
+    base = location.href.split('#')[0].split('?')[0];
+  } else {
+    base = 'https://brewpage.app/public/GQF80KvXB6'; // fallback для BrewPage iframe (можно заменить)
+  }
+  return base + '?join=' + roomCode + '#join=' + roomCode;
+}
+
+function makeQrMarkup(text) {
+  if (!text) return '<div style="color:#b91c1c;font-size:12px;padding:10px;font-weight:700">Укажите ссылку</div>';
+  if (typeof qrcode === 'function') {
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
+    } catch (e) {}
+  }
+  return '<img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(text) + '" alt="QR">';
+}
+
+function refreshQr() {
+  if (!roomCode) return;
+  const url = buildJoinLink();
+  const html = makeQrMarkup(url);
+  const frame = document.getElementById('qrFrame');
+  const fsFrame = document.getElementById('qrFsFrame');
+  if (frame) frame.innerHTML = html;
+  if (fsFrame) fsFrame.innerHTML = html;
+  ['qrRoomCaption', 'qrFsCode', 'roomCodeDisplay', 'hintRoomCode'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = roomCode;
+  });
+  if (isShareableUrl(location.href) && !document.getElementById('qrUrlInput').value) {
+    document.getElementById('qrUrlInput').value = location.href.split('#')[0].split('?')[0];
+  }
+}
+
+// ============================================================
+// 8. ХОСТ
+// ============================================================
+function initHost() {
+  roomCode = genCode();
+  document.getElementById('roleOverlay').classList.add('hidden');
+  document.getElementById('clientApp').classList.add('hidden');
+  document.getElementById('hostApp').classList.remove('hidden');
+
+  drawBackground();
+  drawBoss();
+  updateBossHpUI();
+  renderLobbyPlayers();
+
+  bc = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('ib7_mqtt_' + roomCode) : null;
+  if (bc) bc.onmessage = e => hostHandleIncoming(e.data);
+
+  refreshQr();
+  connectMqttForCode('host', roomCode, hostHandleIncoming);
+  document.getElementById('lobbyOverlay').classList.remove('hidden');
+}
+
+function hostBroadcast(msg) { publishMqttFor('host', roomCode, msg); }
+
+function syncLobbyBroadcast() {
+  hostBroadcast({
+    type: 'LOBBY', started: battleStarted,
+    players: players.map(p => ({ id: p.id, name: p.name, styleId: p.styleId }))
+  });
+}
+function broadcastStateUpdate() {
+  hostBroadcast({
+    type: 'STATE', started: battleStarted, finished: gameFinished,
+    bossHp, bossMaxHp,
+    roundId: currentRound ? currentRound.id : null,
+    playersStats: Object.fromEntries(players.map(p => [p.id, {
+      correct: p.correct, wrong: p.wrong, dealt: p.dealt, added: p.added, xp: p.xp
+    }])),
+    answeredIds: currentRound ? Array.from(currentRound.answered) : []
+  });
+}
+
+function hostHandleIncoming(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'HELLO') {
+    syncLobbyBroadcast();
+    if (battleStarted || gameFinished) broadcastStateUpdate();
+  } else if (msg.type === 'JOIN') {
+    addOrUpdatePlayer(msg);
+    hostBroadcast({ type: 'JOIN_ACK', id: msg.id });
+  } else if (msg.type === 'JOIN_CONFIRMED') {
+    addOrUpdatePlayer(msg);
+  } else if (msg.type === 'ANSWER') {
+    handleClientAnswer(msg);
+  }
+}
+
+function addOrUpdatePlayer({ id, name, styleId }) {
+  id = id || genId();
+  name = String(name || 'Ученик').trim().slice(0, 14) || 'Ученик';
+  const existing = players.find(p => p.id === id);
+  if (existing) {
+    existing.name = name;
+    if (styleId) existing.styleId = styleId;
+  } else {
+    const taken = new Set(players.map(p => p.styleId));
+    let sid = styleId;
+    if (!sid || taken.has(sid)) {
+      const free = AVATAR_STYLES.find(s => !taken.has(s.id));
+      sid = free ? free.id : AVATAR_STYLES[Math.floor(Math.random() * AVATAR_STYLES.length)].id;
+    }
+    players.push({ id, name, styleId: sid, correct: 0, wrong: 0, dealt: 0, added: 0, xp: 0 });
+  }
+  renderLobbyPlayers();
+  syncLobbyBroadcast();
+}
+
+function removePlayer(id) {
+  players = players.filter(p => p.id !== id);
+  if (currentRound) currentRound.answered.delete(id);
+  renderLobbyPlayers(); syncLobbyBroadcast();
+  if (battleStarted) broadcastStateUpdate();
+}
+
+function renderPlayers() {
+  const layer = document.getElementById('studentsLayer');
+  layer.innerHTML = '';
+  players.forEach((p, idx) => {
+    const div = document.createElement('div');
+    div.className = 'student';
+    div.id = 'student_' + p.id;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'avatar-canvas'; canvas.width = 16; canvas.height = 22;
+    drawAvatarPixels(canvas.getContext('2d'), getStyle(p.styleId));
+    const nameRow = document.createElement('div'); nameRow.className = 'name-row';
+    const dot = document.createElement('span'); dot.className = 'status-dot';
+    dot.style.background = DOT_COLORS[idx % DOT_COLORS.length];
+    const tag = document.createElement('span'); tag.className = 'name-tag'; tag.textContent = p.name;
+    nameRow.append(dot, tag); div.append(canvas, nameRow);
+    layer.appendChild(div);
+  });
+  document.getElementById('openLobbyBtn').textContent = `👥 Лобби (${players.length})`;
+}
+
+function renderLobbyPlayers() {
+  const cont = document.getElementById('lobbyPlayers');
+  cont.innerHTML = '';
+  if (players.length === 0) {
+    cont.innerHTML = '<div class="lobby-empty">Пока никто не подключился. Покажите классу QR и код комнаты!</div>';
+  } else {
+    players.forEach(p => {
+      const chip = document.createElement('div'); chip.className = 'lobby-chip';
+      const c = document.createElement('canvas'); c.className = 'chip-avatar'; c.width = 16; c.height = 22;
+      drawAvatarPixels(c.getContext('2d'), getStyle(p.styleId));
+      const span = document.createElement('span'); span.textContent = p.name;
+      const x = document.createElement('button'); x.className = 'chip-remove'; x.textContent = '✕';
+      x.onclick = () => removePlayer(p.id);
+      chip.append(c, span, x); cont.appendChild(chip);
+    });
+  }
+  const startBtn = document.getElementById('startBattleBtn');
+  startBtn.disabled = players.length === 0;
+  startBtn.textContent = battleStarted ? '▶ Вернуться в бой' : '▶ Начать битву';
+  renderPlayers();
+}
+
+function updateBossHpUI() {
+  document.getElementById('hpText').textContent = `HP ${bossHp} / ${bossMaxHp}`;
+  const pct = Math.max(0, Math.min(100, (bossHp / bossMaxHp) * 100));
+  const fill = document.getElementById('hpFill');
+  fill.style.width = pct + '%';
+  fill.className = 'hp-bar-fill' + (pct < 30 ? ' low' : '');
+}
+
+function spawnFloatingText(text, isHeal = false) {
+  const layer = document.getElementById('floatingLayer');
+  const bz = document.getElementById('bossZone');
+  const cont = document.getElementById('gameContainer');
+  if (!layer || !bz || !cont) return;
+  const rect = bz.getBoundingClientRect();
+  const cRect = cont.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'dmg-text' + (isHeal ? ' dmg-heal' : '');
+  el.textContent = text;
+  el.style.left = (rect.left - cRect.left + 15 + Math.random() * 80) + 'px';
+  el.style.top = (rect.top - cRect.top - 5 + Math.random() * 35) + 'px';
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 1180);
+}
+
+function shuffleQuestions() { questionQueue = QUESTIONS.slice().sort(() => Math.random() - 0.5); }
+
+function nextQuestion() {
+  if (gameFinished) return;
+  if (!questionQueue.length) shuffleQuestions();
+  roundNumber++;
+  const q = questionQueue.pop();
+  const roundId = 'r_' + Date.now() + '_' + roundNumber;
+  currentRound = { id: roundId, qIndex: roundNumber, question: q, answered: new Set() };
+
+  document.querySelectorAll('.student').forEach(el => el.classList.remove('answered-correct', 'answered-wrong'));
+  document.getElementById('roundCounter').textContent = `Раунд: ${roundNumber}`;
+  document.getElementById('answeredCounter').textContent = `Ответили: 0 / ${players.length}`;
+  document.getElementById('questionText').textContent = q.q;
+
+  const row = document.getElementById('answersRow');
+  row.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  q.options.forEach((opt, idx) => {
+    const card = document.createElement('div');
+    card.className = 'answer-card';
+    card.id = 'hostOpt_' + idx;
+    card.innerHTML = `<span class="opt-letter">${letters[idx]}</span><span>${opt}</span>`;
+    row.appendChild(card);
+  });
+
+  hostBroadcast({
+    type: 'QUESTION', roundId, qIndex: roundNumber,
+    question: { q: q.q, options: q.options }, bossHp, bossMaxHp
+  });
+  broadcastStateUpdate();
+}
+
+function handleClientAnswer(msg) {
+  if (!battleStarted || gameFinished || !currentRound) return;
+  if (msg.roundId !== currentRound.id) return;
+  const p = players.find(x => x.id === msg.playerId);
+  if (!p || currentRound.answered.has(p.id)) return;
+
+  currentRound.answered.add(p.id);
+  const isCorrect = Number(msg.optionIndex) === currentRound.question.correct;
+  const studentEl = document.getElementById('student_' + p.id);
+
+  if (isCorrect) {
+    p.correct++; p.dealt += dmgCorrect; p.xp += dmgCorrect;
+    bossHp = Math.max(0, bossHp - dmgCorrect);
+    if (studentEl) {
+      studentEl.classList.add('attacking', 'answered-correct');
+      setTimeout(() => studentEl.classList.remove('attacking'), 650);
+    }
+    spawnFloatingText('-1');
+    spawnFloatingText(`-${dmgCorrect}`);
+    const bz = document.getElementById('bossZone');
+    bz.classList.add('damaged'); setTimeout(() => bz.classList.remove('damaged'), 420);
+  } else {
+    p.wrong++; p.added += healWrong;
+    bossHp = Math.min(9999, bossHp + healWrong);
+    if (studentEl) {
+      studentEl.classList.add('hit', 'answered-wrong');
+      setTimeout(() => studentEl.classList.remove('hit'), 450);
+    }
+    spawnFloatingText(`+${healWrong} HP`, true);
+    const bz = document.getElementById('bossZone');
+    bz.classList.add('healed'); setTimeout(() => bz.classList.remove('healed'), 420);
+  }
+
+  updateBossHpUI();
+  document.getElementById('answeredCounter').textContent = `Ответили: ${currentRound.answered.size} / ${players.length}`;
+
+  hostBroadcast({
+    type: 'ANSWER_FEEDBACK', playerId: p.id, roundId: currentRound.id,
+    isCorrect, dmg: isCorrect ? dmgCorrect : healWrong,
+    correctIndex: currentRound.question.correct
+  });
+  broadcastStateUpdate();
+
+  if (bossHp <= 0) { finishGame(true); return; }
+  if (players.length > 0 && currentRound.answered.size >= players.length) revealCorrectAnswer();
+}
+
+function revealCorrectAnswer() {
+  if (!currentRound) return;
+  const correctIdx = currentRound.question.correct;
+  const card = document.getElementById('hostOpt_' + correctIdx);
+  if (card) card.classList.add('revealed-correct');
+  const letters = ['A', 'B', 'C', 'D'];
+  hostBroadcast({
+    type: 'ROUND_REVEAL', roundId: currentRound.id,
+    correctIndex: correctIdx, hint: currentRound.question.hint
+  });
+  document.getElementById('bossSpeech').textContent =
+    `Верный ответ: ${letters[correctIdx]}) ${currentRound.question.options[correctIdx]} — ${currentRound.question.hint}`;
+  setTimeout(() => { if (battleStarted && !gameFinished) nextQuestion(); }, 2800);
+}
+
+function startBattle() {
+  if (players.length === 0) return;
+  bossMaxHp = Math.max(100, Number(document.getElementById('cfgMaxHp').value) || 1000);
+  bossHp = bossMaxHp;
+  dmgCorrect = Math.max(1, Number(document.getElementById('cfgDmg').value) || 15);
+  healWrong = Math.max(1, Number(document.getElementById('cfgHeal').value) || 10);
+  players.forEach(p => { p.correct=0; p.wrong=0; p.dealt=0; p.added=0; p.xp=0; });
+
+  battleStarted = true; gameFinished = false; roundNumber = 0;
+  document.getElementById('resultsOverlay').classList.add('hidden');
+  document.getElementById('lobbyOverlay').classList.add('hidden');
+  shuffleQuestions(); updateBossHpUI(); renderPlayers(); syncLobbyBroadcast();
+  nextQuestion();
+}
+
+function finishGame(bossDefeated = true) {
+  if (gameFinished) return;
+  gameFinished = true; battleStarted = false;
+  hostBroadcast({
+    type: 'GAME_OVER', bossDefeated, bossHp, bossMaxHp,
+    playersStats: Object.fromEntries(players.map(p => [p.id, {
+      correct: p.correct, wrong: p.wrong, dealt: p.dealt, added: p.added, xp: p.xp
+    }]))
+  });
+  showResultsTable(bossDefeated);
+}
+
+function showResultsTable(bossDefeated) {
+  document.getElementById('resultsTitle').textContent =
+    bossDefeated ? '🎉 БОСС «МИМО» ПОВЕРЖЕН! Итоги битвы' : '🏁 Битва завершена. Итоги';
+  document.getElementById('resultsSubtitle').textContent = `Итоговое HP босса: ${bossHp} / ${bossMaxHp}`;
+
+  const sorted = players.slice().sort((a, b) => b.dealt - a.dealt || b.correct - a.correct || a.added - b.added);
+  const tbody = document.getElementById('resultsBody');
+  tbody.innerHTML = '';
+  sorted.forEach((p, idx) => {
+    const total = p.correct + p.wrong;
+    const acc = total > 0 ? Math.round((p.correct / total) * 100) : 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td><div class="results-player-cell">
+        <canvas width="16" height="22" style="width:20px;height:28px;image-rendering:pixelated"></canvas>
+        <span>${escapeHtml(p.name)}</span>
+      </div></td>
+      <td style="color:#4ade80;font-weight:800">${p.correct}</td>
+      <td style="color:#f87171;font-weight:800">${p.wrong}</td>
+      <td style="color:#38bdf8;font-weight:800">${p.dealt}</td>
+      <td style="color:#facc15;font-weight:800">${p.added}</td>
+      <td>${acc}%</td>`;
+    drawAvatarPixels(tr.querySelector('canvas').getContext('2d'), getStyle(p.styleId));
+    tbody.appendChild(tr);
+  });
+  document.getElementById('resultsOverlay').classList.remove('hidden');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+// ============================================================
+// 9. КЛИЕНТ (ТЕЛЕФОН)
+// ============================================================
+function buildAvatarGrid(container, selectedId, takenSet, onSelect) {
+  if (!container) return;
+  container.innerHTML = '';
+  AVATAR_STYLES.forEach(st => {
+    const taken = takenSet && takenSet.has(st.id);
+    const cell = document.createElement('div');
+    cell.className = 'avatar-cell' + (taken ? ' taken' : '') + (st.id === selectedId && !taken ? ' selected' : '');
+    const c = document.createElement('canvas'); c.width = 16; c.height = 22;
+    drawAvatarPixels(c.getContext('2d'), st);
+    const label = document.createElement('div'); label.className = 'avatar-label'; label.textContent = st.name;
+    cell.append(c, label);
+    if (!taken) {
+      cell.addEventListener('click', () => {
+        container.querySelectorAll('.avatar-cell').forEach(x => x.classList.remove('selected'));
+        cell.classList.add('selected');
+        onSelect(st.id);
+      });
+    }
+    container.appendChild(cell);
+  });
+}
+
+function refreshClientGrid() {
+  const taken = new Set((lastLobby ? lastLobby.players : []).map(p => p.styleId));
+  if (taken.size >= AVATAR_STYLES.length) taken.clear();
+  if (clientSelectedStyle && taken.has(clientSelectedStyle)) clientSelectedStyle = null;
+  buildAvatarGrid(
+    document.getElementById('clientAvatarGrid'), clientSelectedStyle, taken,
+    id => { clientSelectedStyle = id; document.getElementById('clientJoinNote').textContent = ''; }
+  );
+}
+
+function showClientScreen(prefillCode) {
+  document.getElementById('roleOverlay').classList.add('hidden');
+  document.getElementById('hostApp').classList.add('hidden');
+  document.getElementById('clientApp').classList.remove('hidden');
+
+  if (prefillCode) {
+    document.getElementById('clientRoomCodeInput').value = prefillCode;
+    roomCode = prefillCode;
+  }
+  refreshClientGrid();
+}
+
+function initClientNetwork(code) {
+  if (clientNetInitialized && roomCode === code) return;
+  roomCode = code;
+  clientNetInitialized = true;
+  if (bc) { try { bc.close(); } catch (e) {} }
+  bc = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('ib7_mqtt_' + roomCode) : null;
+  if (bc) bc.onmessage = e => clientHandleMessage(e.data);
+  connectMqttForCode('client', roomCode, clientHandleMessage);
+}
+
+function clientSend(msg) { publishMqttFor('client', roomCode, msg); }
+
+function clientHandleMessage(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'LOBBY') {
+    lastLobby = msg;
+    if (!clientJoined) {
+      const me = msg.players.find(p => p.id === myId);
+      if (me) {
+        myStyleId = me.styleId; clientJoined = true; showClientJoined();
+      } else {
+        refreshClientGrid();
+      }
+    }
+  } else if (msg.type === 'QUESTION') {
+    if (!clientJoined) return;
+    renderClientQuestion(msg);
+  } else if (msg.type === 'ANSWER_FEEDBACK') {
+    if (!clientJoined || msg.playerId !== myId) return;
+    showClientAnswerFeedback(msg);
+  } else if (msg.type === 'ROUND_REVEAL') {
+    if (!clientJoined) return;
+    const fb = document.getElementById('clientFeedback');
+    if (fb && fb.classList.contains('hidden')) {
+      fb.className = 'mobile-feedback ok';
+      fb.textContent = `Правильный ответ: ${['A','B','C','D'][msg.correctIndex]}. ${msg.hint || ''}`;
+    }
+  } else if (msg.type === 'STATE') {
+    if (!clientJoined) return;
+    updateClientBattleState(msg);
+  } else if (msg.type === 'GAME_OVER') {
+    if (!clientJoined) return;
+    showClientGameOver(msg);
+  }
+}
+
+function showClientJoined() {
+  document.getElementById('clientJoinView').classList.add('hidden');
+  document.getElementById('clientWaitView').classList.remove('hidden');
+  const st = getStyle(myStyleId);
+  document.getElementById('clientHello').textContent = `${myName} (${st.name}) в отряде!`;
+  const c = document.getElementById('clientWaitAvatar'); c.width = 16; c.height = 22;
+  drawAvatarPixels(c.getContext('2d'), st);
+  clientSend({ type: 'JOIN_CONFIRMED', id: myId, name: myName, styleId: myStyleId });
+}
+
+function renderClientQuestion(msg) {
+  document.getElementById('clientWaitView').classList.add('hidden');
+  document.getElementById('clientBattleView').classList.remove('hidden');
+  document.getElementById('clientGameOverBox').classList.add('hidden');
+  document.getElementById('clientQuestionBox').classList.remove('hidden');
+  if (lastAnsweredRoundId === msg.roundId) return;
+
+  document.getElementById('clientPlayerLabel').textContent = myName;
+  document.getElementById('clientQuestionText').textContent = msg.question.q;
+  const fb = document.getElementById('clientFeedback');
+  fb.className = 'mobile-feedback hidden'; fb.textContent = '';
+
+  const cont = document.getElementById('clientAnswers'); cont.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  msg.question.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'mobile-ans-btn';
+    btn.innerHTML = `<span class="letter">${letters[idx]}</span><span>${opt}</span>`;
+    btn.onclick = () => {
+      if (lastAnsweredRoundId === msg.roundId) return;
+      lastAnsweredRoundId = msg.roundId;
+      document.querySelectorAll('.mobile-ans-btn').forEach(b => b.classList.add('dimmed'));
+      btn.classList.remove('dimmed');
+      clientSend({ type: 'ANSWER', playerId: myId, roundId: msg.roundId, optionIndex: idx });
+      fb.className = 'mobile-feedback ok'; fb.textContent = 'Ответ отправлен! Ждём результат…';
+    };
+    cont.appendChild(btn);
+  });
+}
+
+function showClientAnswerFeedback(msg) {
+  const fb = document.getElementById('clientFeedback');
+  const btns = document.querySelectorAll('.mobile-ans-btn');
+  btns.forEach(b => b.classList.add('dimmed'));
+  if (msg.isCorrect) {
+    fb.className = 'mobile-feedback ok';
+    fb.textContent = `✅ Верно! Вы сняли ${msg.dmg} HP у босса!`;
+  } else {
+    fb.className = 'mobile-feedback err';
+    fb.textContent = `❌ Ошибка! Босс восстановил ${msg.dmg} HP.`;
+    const correctBtn = btns[msg.correctIndex];
+    if (correctBtn) correctBtn.classList.add('correct');
+  }
+}
+
+function updateClientBattleState(state) {
+  const hpText = document.getElementById('clientBossHpText');
+  const hpFill = document.getElementById('clientHpFill');
+  if (hpText) hpText.textContent = `${state.bossHp} / ${state.bossMaxHp}`;
+  if (hpFill) {
+    const pct = Math.max(0, Math.min(100, (state.bossHp / state.bossMaxHp) * 100));
+    hpFill.style.width = pct + '%';
+    hpFill.className = 'hp-bar-fill' + (pct < 30 ? ' low' : '');
+  }
+  const myStats = state.playersStats && state.playersStats[myId];
+  if (myStats) {
+    document.getElementById('stCorrect').textContent = myStats.correct;
+    document.getElementById('stWrong').textContent = myStats.wrong;
+    document.getElementById('stDealt').textContent = myStats.dealt;
+    document.getElementById('stAdded').textContent = myStats.added;
+  }
+  if (state.started && document.getElementById('clientBattleView').classList.contains('hidden')) {
+    document.getElementById('clientWaitView').classList.add('hidden');
+    document.getElementById('clientBattleView').classList.remove('hidden');
+  }
+}
+
+function showClientGameOver(msg) {
+  document.getElementById('clientQuestionBox').classList.add('hidden');
+  document.getElementById('clientGameOverBox').classList.remove('hidden');
+  const myStats = (msg.playersStats && msg.playersStats[myId]) || { correct:0, wrong:0, dealt:0, added:0 };
+  document.getElementById('clientFinalLine').innerHTML =
+    `Верных: <b style="color:#4ade80">${myStats.correct}</b> • Ошибок: <b style="color:#f87171">${myStats.wrong}</b><br>` +
+    `Снял у босса: <b style="color:#38bdf8">${myStats.dealt} HP</b> • Добавил: <b style="color:#facc15">${myStats.added} HP</b>`;
+}
+
+function clientJoinSubmit() {
+  const codeEl = document.getElementById('clientRoomCodeInput');
+  const nameEl = document.getElementById('clientNameInput');
+  const noteEl = document.getElementById('clientJoinNote');
+
+  const code = codeEl.value.trim().toUpperCase();
+  const name = nameEl.value.trim();
+
+  if (code.length !== 5) { codeEl.focus(); noteEl.textContent = 'Введите 5-значный код комнаты с экрана учителя!'; return; }
+  if (!name) { nameEl.focus(); noteEl.textContent = 'Введите имя!'; return; }
+  if (!clientSelectedStyle) { noteEl.textContent = 'Выберите персонажа!'; return; }
+
+  myId = myId || genId();
+  myName = name;
+  myStyleId = clientSelectedStyle;
+  clientJoined = true;
+
+  initClientNetwork(code);
+  setTimeout(() => {
+    clientSend({ type: 'JOIN', id: myId, name: myName, styleId: myStyleId });
+  }, 400);
+
+  showClientJoined();
+}
+
+// ============================================================
+// 10. ОБРАБОТЧИКИ
+// ============================================================
+function bindEvents() {
+  // Выбор роли
+  document.getElementById('roleTeacherBtn').onclick = () => {
+    initHost();
+  };
+  document.getElementById('roleStudentBtn').onclick = () => {
+    showClientScreen('');
+  };
+
+  // Хост: старт
+  document.getElementById('startBattleBtn').onclick = () => {
+    if (battleStarted) document.getElementById('lobbyOverlay').classList.add('hidden');
+    else startBattle();
+  };
+  document.getElementById('openLobbyBtn').onclick = () => {
+    renderLobbyPlayers(); refreshQr();
+    document.getElementById('lobbyOverlay').classList.remove('hidden');
+  };
+  document.getElementById('showQrHudBtn').onclick = () => {
+    refreshQr(); document.getElementById('qrFullscreen').classList.remove('hidden');
+  };
+  document.getElementById('showBigQrBtn').onclick = () => {
+    refreshQr(); document.getElementById('qrFullscreen').classList.remove('hidden');
+  };
+  document.getElementById('qrFsClose').onclick = () => {
+    document.getElementById('qrFullscreen').classList.add('hidden');
+  };
+  document.getElementById('copyLinkBtn').onclick = async () => {
+    const link = buildJoinLink();
+    const btn = document.getElementById('copyLinkBtn');
+    try {
+      await navigator.clipboard.writeText(link);
+      btn.textContent = '✅ Скопировано!';
+      setTimeout(() => btn.textContent = '📋 Копировать ссылку', 1600);
+    } catch (e) { prompt('Скопируйте ссылку:', link); }
+  };
+  document.getElementById('routineBtn').onclick = () => {
+    if (!battleStarted || gameFinished) return;
+    revealCorrectAnswer();
+  };
+  document.getElementById('finishEarlyBtn').onclick = () => {
+    if (!battleStarted) return;
+    if (confirm('Завершить битву и показать итоги?')) finishGame(bossHp <= 0);
+  };
+
+  // Ручное добавление
+  let hostManualStyle = null;
+  document.getElementById('addPlayerBtn').onclick = () => {
+    const taken = new Set(players.map(p => p.styleId));
+    if (taken.size >= AVATAR_STYLES.length) taken.clear();
+    const free = AVATAR_STYLES.find(s => !taken.has(s.id));
+    hostManualStyle = free ? free.id : AVATAR_STYLES[0].id;
+    buildAvatarGrid(document.getElementById('hostJoinGrid'), hostManualStyle, taken, id => hostManualStyle = id);
+    document.getElementById('hostJoinName').value = '';
+    document.getElementById('hostJoinOverlay').classList.remove('hidden');
+  };
+  document.getElementById('hostJoinCancel').onclick = () => {
+    document.getElementById('hostJoinOverlay').classList.add('hidden');
+  };
+  document.getElementById('hostJoinConfirm').onclick = () => {
+    const name = document.getElementById('hostJoinName').value.trim();
+    if (!name || !hostManualStyle) return;
+    addOrUpdatePlayer({ id: genId(), name, styleId: hostManualStyle });
+    document.getElementById('hostJoinOverlay').classList.add('hidden');
+  };
+
+  // Итоги
+  document.getElementById('backToLobbyBtn').onclick = () => {
+    document.getElementById('resultsOverlay').classList.add('hidden');
+    battleStarted = false; gameFinished = false;
+    players.forEach(p => { p.correct=0; p.wrong=0; p.dealt=0; p.added=0; p.xp=0; });
+    renderPlayers(); renderLobbyPlayers(); syncLobbyBroadcast();
+    document.getElementById('lobbyOverlay').classList.remove('hidden');
+  };
+  document.getElementById('restartBattleBtn').onclick = () => {
+    document.getElementById('resultsOverlay').classList.add('hidden');
+    startBattle();
+  };
+
+  // Клиент
+  document.getElementById('clientJoinBtn').onclick = clientJoinSubmit;
+  document.getElementById('clientRoomCodeInput').addEventListener('input', e => {
+    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  });
+  document.getElementById('clientNameInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') clientJoinSubmit();
+  });
+}
+
+// ============================================================
+// 11. СТАРТ
+// ============================================================
+bindEvents();
+
+if (IS_HOST_URL) {
+  initHost();
+} else if (URL_JOIN_CODE) {
+  // На хостингах без iframe (Netlify, GitHub Pages) параметр сработает сразу
+  showClientScreen(URL_JOIN_CODE);
+  roomCode = URL_JOIN_CODE;
+  initClientNetwork(URL_JOIN_CODE);
+} else {
+  // В iframe BrewPage параметры не видны — показываем выбор роли
+  document.getElementById('roleOverlay').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
