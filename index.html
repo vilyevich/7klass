@@ -22,7 +22,7 @@
   input[type="text"], input[type="number"] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 2px solid #475569; background: #0f172a; color: #f8fafc; font-size: 16px; font-weight: 600; outline: none; }
   input:focus { border-color: #38bdf8; }
 
-  /* Роль */
+  /* Выбор роли */
   #roleOverlay { position: fixed; inset: 0; z-index: 500; background: radial-gradient(circle at top, #1e3a8a, #0f172a 75%); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .role-card { background: #0f172a; border: 2px solid #475569; border-radius: 18px; padding: 24px; width: min(520px, 96vw); text-align: center; box-shadow: 0 14px 0 rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 14px; }
   .role-card h1 { color: #fef08a; font-size: 24px; }
@@ -130,7 +130,7 @@
   /* Клиент */
   #clientApp { position: fixed; inset: 0; z-index: 300; overflow-y: auto; background: radial-gradient(circle at top, #1e3a8a, #0f172a 75%); display: flex; flex-direction: column; align-items: center; padding: 14px; }
   .mobile-box { width: min(440px, 100%); background: #0f172a; border: 2px solid #475569; border-radius: 16px; padding: 16px; color: #f8fafc; box-shadow: 0 10px 0 rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 10px; }
-  .mobile-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #94a3b8; border-bottom: 1px solid #1e293b; padding-bottom: 8px; }
+  .mobile-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #94a3b8; border-bottom: 1px solid #1e293b; padding-bottom: 8px; gap: 8px; }
   .mobile-hp-box { background: #083344; border: 2px solid #64748b; border-radius: 8px; padding: 6px 10px; }
   .mobile-stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #1e293b; border-radius: 10px; padding: 8px; text-align: center; font-size: 11px; color: #94a3b8; }
   .mobile-stats-bar b { display: block; font-size: 15px; color: #f8fafc; margin-top: 2px; }
@@ -234,7 +234,7 @@
           <button class="btn btn-success" id="startBattleBtn" disabled>▶ Начать битву</button>
         </div>
         <div class="hint">
-          Ученики открывают ссылку (QR), нажимают «Я ученик», вводят код комнаты <b id="hintRoomCode">----</b>, имя, выбирают персонажа и жмут «В бой».
+          Ученики сканируют QR-код, вводят имя, выбирают персонажа и жмут «В бой». Если кто-то не появился в списке — проверьте, что на телефоне зелёный значок «онлайн ✓».
         </div>
       </div>
       <div class="qr-panel">
@@ -244,9 +244,9 @@
         <button class="btn btn-primary" id="showBigQrBtn" style="width:100%">🔍 Крупный QR / Код</button>
         <button class="btn" id="copyLinkBtn" style="width:100%">📋 Копировать ссылку</button>
         <div style="font-size:10px;color:#64748b;text-align:left;width:100%;margin-top:4px">
-          Публичная ссылка на файл (если открыто в iframe):
+          Публичная ссылка на файл:
         </div>
-        <input type="text" class="qr-url-input" id="qrUrlInput" placeholder="https://...brewpage.app/...">
+        <input type="text" class="qr-url-input" id="qrUrlInput" placeholder="https://vilyevich.github.io/7klass/">
         <button class="btn" id="qrRegenBtn" style="width:100%;padding:6px;font-size:12px">↻ Обновить QR</button>
       </div>
     </div>
@@ -305,11 +305,11 @@
     <div id="clientJoinView">
       <h2 style="color:#fef08a;margin-bottom:6px">Присоединение к битве</h2>
       <div class="mobile-header">
-        <span>Введите код комнаты с экрана учителя</span>
-        <span class="badge" id="clientNetBadge">не подключено</span>
+        <span>Комната: <b id="clientHeaderCode" style="color:#facc15;font-family:monospace">----</b></span>
+        <span class="badge" id="clientNetBadge">подключение…</span>
       </div>
 
-      <div style="margin-top:8px">
+      <div style="margin-top:8px" id="clientCodeRow">
         <label style="font-size:12px;color:#94a3b8">Код комнаты (5 букв/цифр):</label>
         <div class="code-input-wrap">
           <input type="text" id="clientRoomCodeInput" maxlength="5" placeholder="UCSSC">
@@ -331,13 +331,17 @@
     <div id="clientWaitView" class="hidden" style="text-align:center">
       <canvas id="clientWaitAvatar" class="client-big-avatar" width="16" height="22"></canvas>
       <h2 id="clientHello" style="color:#fef08a">Вы в отряде!</h2>
-      <p id="clientWaitText" style="color:#94a3b8;margin-top:6px">Ждите начала битвы…</p>
+      <p id="clientWaitText" style="color:#94a3b8;margin-top:6px">Отправляем заявку учителю…</p>
+      <div class="badge" id="clientNetBadge2" style="margin-top:8px">подключение…</div>
+      <div style="margin-top:12px">
+        <button class="btn" id="clientRetryBtn" style="font-size:13px;padding:8px 14px">↻ Повторить отправку</button>
+      </div>
     </div>
 
     <div id="clientBattleView" class="hidden" style="display:flex;flex-direction:column;gap:10px">
       <div class="mobile-header">
         <span>⚔️ <b id="clientPlayerLabel">Игрок</b></span>
-        <span class="badge" id="clientNetBadge2">онлайн</span>
+        <span class="badge" id="clientNetBadge3">онлайн</span>
       </div>
       <div class="mobile-hp-box">
         <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin-bottom:4px">
@@ -427,7 +431,7 @@ const QUESTIONS = [
 ];
 
 // ============================================================
-// 3. ОПРЕДЕЛЕНИЕ ПАРАМЕТРОВ URL
+// 3. ПАРАМЕТРЫ URL
 // ============================================================
 function readJoinCode() {
   try {
@@ -448,14 +452,16 @@ function genCode() {
   return s;
 }
 function genId() { return 'p_' + Math.random().toString(36).slice(2, 10); }
+function genMid() { return 'm_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
 function isShareableUrl(url) { return url && !/^(blob:|about:|data:|javascript:)/i.test(url); }
 
-// Брокеры MQTT (WSS, порт 443 и альтернативные)
+// Несколько MQTT-брокеров WSS (подключаемся ко всем одновременно!)
 const MQTT_BROKERS = [
-  'wss://mqtt.eclipseprojects.io/mqtt',
-  'wss://broker.emqx.io:8084/mqtt',
-  'wss://broker.hivemq.com:8884/mqtt',
-  'wss://test.mosquitto.org:8081/mqtt'
+  { url: 'wss://broker.emqx.io:8084/mqtt', label: 'EMQX' },
+  { url: 'wss://broker.hivemq.com:8884/mqtt', label: 'HiveMQ' },
+  { url: 'wss://mqtt.eclipseprojects.io/mqtt', label: 'Eclipse' },
+  { url: 'wss://public.cloud.shiftr.io', label: 'Shiftr', opts: { username: 'public', password: 'public' } },
+  { url: 'wss://test.mosquitto.org:8081/mqtt', label: 'Mosquitto' }
 ];
 
 // ============================================================
@@ -473,15 +479,34 @@ let roundNumber = 0;
 let currentRound = null;
 let questionQueue = [];
 
-let mqttClient = null;
+let mqttClients = []; // активные подключения
+let ntfySource = null;
 let bc = null;
 
 let myId = null, myName = '', myStyleId = null;
 let clientSelectedStyle = null;
 let clientJoined = false;
+let hostConfirmed = false;
 let lastAnsweredRoundId = null;
+let currentClientRoundId = null;
 let lastLobby = null;
 let clientNetInitialized = false;
+let joinRetryTimer = null;
+let pingTimer = null;
+
+const seenMsgIds = new Set();
+function deliverDedup(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg._mid) {
+    if (seenMsgIds.has(msg._mid)) return;
+    seenMsgIds.add(msg._mid);
+    if (seenMsgIds.size > 600) {
+      const first = seenMsgIds.values().next().value;
+      seenMsgIds.delete(first);
+    }
+  }
+  routeIncoming(msg);
+}
 
 // ============================================================
 // 5. ПИКСЕЛЬ-АРТ
@@ -553,81 +578,157 @@ function drawBoss() {
 }
 
 // ============================================================
-// 6. СЕТЬ (MQTT + BroadcastChannel)
+// 6. СЕТЬ: MQTT-МЕШ + NTFY.SH (HTTPS 443) + BROADCASTCHANNEL
 // ============================================================
-function topicHost(code) { return 'info7_battle_v5_' + code + '/toHost'; }
-function topicClients(code) { return 'info7_battle_v5_' + code + '/toClients'; }
-
-function setHostNetBadge(text, cls) {
-  const el = document.getElementById('hostNetBadge');
-  if (el) { el.textContent = text; el.className = 'badge' + (cls ? ' ' + cls : ''); }
+function topicHost(code) { return 'info7_7klass_v7_' + code + '/toHost'; }
+function topicClients(code) { return 'info7_7klass_v7_' + code + '/toClients'; }
+function ntfyTopic(role, code) {
+  return 'info7_7klass_v7_' + code + (role === 'host' ? '_toHost' : '_toClients');
 }
-function setClientNetBadge(text, cls) {
-  ['clientNetBadge', 'clientNetBadge2'].forEach(id => {
+
+let currentRole = 'host';
+let currentCode = '';
+
+function updateNetBadge() {
+  const connectedCount = mqttClients.filter(c => c.connected).length;
+  const ntfyOk = !!ntfySource && ntfySource.readyState === 1;
+  let text = '';
+  let cls = '';
+  if (connectedCount > 0) {
+    text = `онлайн ✓ (${connectedCount} серв.)`;
+    cls = 'ok';
+  } else if (ntfyOk) {
+    text = 'онлайн ✓ (HTTPS-канал)';
+    cls = 'ok';
+  } else {
+    text = 'подключение…';
+    cls = 'warn';
+  }
+  const hb = document.getElementById('hostNetBadge');
+  if (hb) { hb.textContent = text; hb.className = 'badge ' + cls; }
+  ['clientNetBadge', 'clientNetBadge2', 'clientNetBadge3'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) { el.textContent = text; el.className = 'badge' + (cls ? ' ' + cls : ''); }
+    if (el) { el.textContent = text; el.className = 'badge ' + cls; }
   });
 }
 
-function connectMqttForCode(role, code, onMessage) {
-  if (typeof mqtt === 'undefined') {
-    if (role === 'host') setHostNetBadge('локальный режим', 'warn');
-    else setClientNetBadge('локальный режим', 'warn');
-    return;
+function initNetwork(role, code, onMessage) {
+  currentRole = role;
+  currentCode = code;
+  window._netOnMessage = onMessage;
+
+  // 1) BroadcastChannel (локально в том же браузере)
+  if (typeof BroadcastChannel !== 'undefined') {
+    if (bc) { try { bc.close(); } catch (e) {} }
+    bc = new BroadcastChannel('ib7_mqtt_v7_' + code);
+    bc.onmessage = e => deliverDedup(e.data);
   }
-  let tried = 0;
-  function tryNext() {
-    if (tried >= MQTT_BROKERS.length) {
-      if (role === 'host') setHostNetBadge('нет связи', 'warn');
-      else setClientNetBadge('нет связи', 'warn');
-      return;
-    }
-    const url = MQTT_BROKERS[tried++];
+
+  // 2) MQTT — подключаемся КО ВСЕМ брокерам одновременно
+  if (typeof mqtt !== 'undefined') {
+    mqttClients.forEach(c => { try { c.end(true); } catch (e) {} });
+    mqttClients = [];
+
+    const subTopic = role === 'host' ? topicHost(code) : topicClients(code);
+
+    MQTT_BROKERS.forEach(br => {
+      try {
+        const opts = Object.assign({
+          clientId: 'ib7_' + role + '_' + Math.random().toString(16).slice(2, 10),
+          clean: true,
+          connectTimeout: 7000,
+          reconnectPeriod: 8000
+        }, br.opts || {});
+
+        const client = mqtt.connect(br.url, opts);
+        mqttClients.push(client);
+
+        let subDone = false;
+        client.on('connect', () => {
+          updateNetBadge();
+          client.subscribe(subTopic, { qos: 0 }, () => {
+            subDone = true;
+            // при подключении сразу напоминаем о себе
+            if (role === 'client' && clientJoined && myId) {
+              publishMsg({ type: 'JOIN', id: myId, name: myName, styleId: myStyleId });
+              if (!hostConfirmed) publishMsg({ type: 'PING', id: myId });
+            } else {
+              publishMsg({ type: 'HELLO' });
+            }
+          });
+        });
+
+        client.on('message', (t, payload) => {
+          try { deliverDedup(JSON.parse(payload.toString())); } catch (e) {}
+        });
+
+        client.on('close', updateNetBadge);
+        client.on('offline', updateNetBadge);
+        client.on('error', updateNetBadge);
+      } catch (e) {}
+    });
+  }
+
+  // 3) Ntfy.sh SSE (обычный HTTPS 443, работает как резервный канал)
+  if (typeof EventSource !== 'undefined') {
     try {
-      const client = mqtt.connect(url, {
-        clientId: 'ib7_' + role + '_' + Math.random().toString(16).slice(2, 10),
-        clean: true, connectTimeout: 4500, reconnectPeriod: 0
-      });
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) { settled = true; try { client.end(true); } catch (e) {} tryNext(); }
-      }, 4200);
-
-      client.on('connect', () => {
-        if (settled) return;
-        settled = true; clearTimeout(timer);
-        mqttClient = client;
-        if (role === 'host') setHostNetBadge('онлайн ✓', 'ok');
-        else setClientNetBadge('онлайн ✓', 'ok');
-
-        const subTopic = role === 'host' ? topicHost(code) : topicClients(code);
-        client.subscribe(subTopic, { qos: 0 }, () => {
-        if (role === 'client') {
-          if (clientJoined && myId) {
-            publishMqttFor(role, code, { type: 'JOIN', id: myId, name: myName, styleId: myStyleId });
-          } else {
-            publishMqttFor(role, code, { type: 'HELLO' });
+      if (ntfySource) { try { ntfySource.close(); } catch (e) {} }
+      const subNtfy = role === 'host' ? ntfyTopic('host', code) : ntfyTopic('client', code);
+      ntfySource = new EventSource('https://ntfy.sh/' + subNtfy + '/sse');
+      ntfySource.onopen = () => updateNetBadge();
+      ntfySource.onmessage = ev => {
+        try {
+          const wrap = JSON.parse(ev.data);
+          if (wrap && wrap.event === 'message' && wrap.message) {
+            deliverDedup(JSON.parse(wrap.message));
           }
-        }
-      });
-      });
-      client.on('message', (t, payload) => {
-        try { onMessage(JSON.parse(payload.toString())); } catch (e) {}
-      });
-      client.on('error', () => {
-        if (!settled) { settled = true; clearTimeout(timer); try { client.end(true); } catch (e) {} tryNext(); }
-      });
-    } catch (e) { tryNext(); }
+        } catch (e) {}
+      };
+      ntfySource.onerror = () => updateNetBadge();
+    } catch (e) {}
   }
-  tryNext();
+
+  // Периодически обновляем бейдж
+  clearInterval(window._netBadgeTimer);
+  window._netBadgeTimer = setInterval(updateNetBadge, 1500);
+  updateNetBadge();
 }
 
-function publishMqttFor(role, code, msg) {
-  const topic = role === 'host' ? topicClients(code) : topicHost(code);
-  if (mqttClient && mqttClient.connected) {
-    try { mqttClient.publish(topic, JSON.stringify(msg), { qos: 0 }); } catch (e) {}
-  }
+function publishMsg(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  msg._mid = msg._mid || genMid();
+  msg._ts = Date.now();
+
+  // Локальный BroadcastChannel
   if (bc) { try { bc.postMessage(msg); } catch (e) {} }
+
+  // Все подключенные MQTT-клиенты
+  const pubTopic = currentRole === 'host' ? topicClients(currentCode) : topicHost(currentCode);
+  let mqttSent = 0;
+  mqttClients.forEach(c => {
+    if (c.connected) {
+      try { c.publish(pubTopic, JSON.stringify(msg), { qos: 0 }); mqttSent++; } catch (e) {}
+    }
+  });
+
+  // Резервный канал ntfy.sh: шлём критичные сообщения (не ANSWER) или если MQTT не сработал
+  const isAnswer = msg.type === 'ANSWER';
+  if (mqttSent === 0 || (!isAnswer && msg.type !== 'STATE' && msg.type !== 'QUESTION')) {
+    try {
+      const pubNtfy = currentRole === 'host' ? ntfyTopic('host', currentCode) : ntfyTopic('client', currentCode);
+      fetch('https://ntfy.sh/' + pubNtfy, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(msg)
+      }).catch(() => {});
+    } catch (e) {}
+  }
+}
+
+function routeIncoming(msg) {
+  if (typeof window._netOnMessage === 'function') {
+    window._netOnMessage(msg);
+  }
 }
 
 // ============================================================
@@ -641,7 +742,7 @@ function buildJoinLink() {
   } else if (isShareableUrl(location.href)) {
     base = location.href.split('#')[0].split('?')[0];
   } else {
-    base = 'https://brewpage.app/public/GQF80KvXB6'; // fallback для BrewPage iframe (можно заменить)
+    base = 'https://vilyevich.github.io/7klass/';
   }
   return base + '?join=' + roomCode + '#join=' + roomCode;
 }
@@ -667,12 +768,13 @@ function refreshQr() {
   const fsFrame = document.getElementById('qrFsFrame');
   if (frame) frame.innerHTML = html;
   if (fsFrame) fsFrame.innerHTML = html;
-  ['qrRoomCaption', 'qrFsCode', 'roomCodeDisplay', 'hintRoomCode'].forEach(id => {
+  ['qrRoomCaption', 'qrFsCode', 'roomCodeDisplay'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.textContent = roomCode;
   });
-  if (isShareableUrl(location.href) && !document.getElementById('qrUrlInput').value) {
-    document.getElementById('qrUrlInput').value = location.href.split('#')[0].split('?')[0];
+  const inp = document.getElementById('qrUrlInput');
+  if (inp && !inp.value && isShareableUrl(location.href)) {
+    inp.value = location.href.split('#')[0].split('?')[0];
   }
 }
 
@@ -690,24 +792,28 @@ function initHost() {
   updateBossHpUI();
   renderLobbyPlayers();
 
-  bc = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('ib7_mqtt_' + roomCode) : null;
-  if (bc) bc.onmessage = e => hostHandleIncoming(e.data);
-
+  initNetwork('host', roomCode, hostHandleIncoming);
   refreshQr();
-  connectMqttForCode('host', roomCode, hostHandleIncoming);
   document.getElementById('lobbyOverlay').classList.remove('hidden');
+
+  // Хост периодически напоминает о лобби, пока ждёт игроков
+  clearInterval(window._hostSyncTimer);
+  window._hostSyncTimer = setInterval(() => {
+    if (!battleStarted && !gameFinished) {
+      syncLobbyBroadcast();
+    }
+  }, 2500);
 }
 
-function hostBroadcast(msg) { publishMqttFor('host', roomCode, msg); }
-
 function syncLobbyBroadcast() {
-  hostBroadcast({
+  publishMsg({
     type: 'LOBBY', started: battleStarted,
     players: players.map(p => ({ id: p.id, name: p.name, styleId: p.styleId }))
   });
 }
+
 function broadcastStateUpdate() {
-  hostBroadcast({
+  publishMsg({
     type: 'STATE', started: battleStarted, finished: gameFinished,
     bossHp, bossMaxHp,
     roundId: currentRound ? currentRound.id : null,
@@ -718,16 +824,38 @@ function broadcastStateUpdate() {
   });
 }
 
+function sendCurrentQuestionToAll() {
+  if (!currentRound) return;
+  const q = currentRound.question;
+  publishMsg({
+    type: 'QUESTION',
+    roundId: currentRound.id,
+    qIndex: currentRound.qIndex,
+    question: { q: q.q, options: q.options },
+    bossHp, bossMaxHp
+  });
+}
+
 function hostHandleIncoming(msg) {
   if (!msg || typeof msg !== 'object') return;
+
   if (msg.type === 'HELLO') {
     syncLobbyBroadcast();
     if (battleStarted || gameFinished) broadcastStateUpdate();
+    if (battleStarted && !gameFinished && currentRound) sendCurrentQuestionToAll();
+  } else if (msg.type === 'PING') {
+    syncLobbyBroadcast();
+    if (battleStarted || gameFinished) broadcastStateUpdate();
+    if (battleStarted && !gameFinished && currentRound) sendCurrentQuestionToAll();
   } else if (msg.type === 'JOIN') {
     addOrUpdatePlayer(msg);
-    hostBroadcast({ type: 'JOIN_ACK', id: msg.id });
+    publishMsg({ type: 'JOIN_ACK', id: msg.id });
+    syncLobbyBroadcast();
+    if (battleStarted || gameFinished) broadcastStateUpdate();
+    if (battleStarted && !gameFinished && currentRound) sendCurrentQuestionToAll();
   } else if (msg.type === 'JOIN_CONFIRMED') {
     addOrUpdatePlayer(msg);
+    publishMsg({ type: 'JOIN_ACK', id: msg.id });
   } else if (msg.type === 'ANSWER') {
     handleClientAnswer(msg);
   }
@@ -750,13 +878,13 @@ function addOrUpdatePlayer({ id, name, styleId }) {
     players.push({ id, name, styleId: sid, correct: 0, wrong: 0, dealt: 0, added: 0, xp: 0 });
   }
   renderLobbyPlayers();
-  syncLobbyBroadcast();
 }
 
 function removePlayer(id) {
   players = players.filter(p => p.id !== id);
   if (currentRound) currentRound.answered.delete(id);
-  renderLobbyPlayers(); syncLobbyBroadcast();
+  renderLobbyPlayers();
+  syncLobbyBroadcast();
   if (battleStarted) broadcastStateUpdate();
 }
 
@@ -852,10 +980,7 @@ function nextQuestion() {
     row.appendChild(card);
   });
 
-  hostBroadcast({
-    type: 'QUESTION', roundId, qIndex: roundNumber,
-    question: { q: q.q, options: q.options }, bossHp, bossMaxHp
-  });
+  sendCurrentQuestionToAll();
   broadcastStateUpdate();
 }
 
@@ -895,7 +1020,7 @@ function handleClientAnswer(msg) {
   updateBossHpUI();
   document.getElementById('answeredCounter').textContent = `Ответили: ${currentRound.answered.size} / ${players.length}`;
 
-  hostBroadcast({
+  publishMsg({
     type: 'ANSWER_FEEDBACK', playerId: p.id, roundId: currentRound.id,
     isCorrect, dmg: isCorrect ? dmgCorrect : healWrong,
     correctIndex: currentRound.question.correct
@@ -912,7 +1037,7 @@ function revealCorrectAnswer() {
   const card = document.getElementById('hostOpt_' + correctIdx);
   if (card) card.classList.add('revealed-correct');
   const letters = ['A', 'B', 'C', 'D'];
-  hostBroadcast({
+  publishMsg({
     type: 'ROUND_REVEAL', roundId: currentRound.id,
     correctIndex: correctIdx, hint: currentRound.question.hint
   });
@@ -939,7 +1064,7 @@ function startBattle() {
 function finishGame(bossDefeated = true) {
   if (gameFinished) return;
   gameFinished = true; battleStarted = false;
-  hostBroadcast({
+  publishMsg({
     type: 'GAME_OVER', bossDefeated, bossHp, bossMaxHp,
     playersStats: Object.fromEntries(players.map(p => [p.id, {
       correct: p.correct, wrong: p.wrong, dealt: p.dealt, added: p.added, xp: p.xp
@@ -1023,35 +1148,43 @@ function showClientScreen(prefillCode) {
 
   if (prefillCode) {
     document.getElementById('clientRoomCodeInput').value = prefillCode;
+    document.getElementById('clientHeaderCode').textContent = prefillCode;
+    document.getElementById('clientCodeRow').classList.add('hidden');
     roomCode = prefillCode;
+  } else {
+    document.getElementById('clientHeaderCode').textContent = '----';
   }
   refreshClientGrid();
 }
 
 function initClientNetwork(code) {
-  if (clientNetInitialized && roomCode === code) return;
+  if (clientNetInitialized && roomCode === code) {
+    publishMsg({ type: 'HELLO' });
+    return;
+  }
   roomCode = code;
   clientNetInitialized = true;
-  if (bc) { try { bc.close(); } catch (e) {} }
-  bc = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('ib7_mqtt_' + roomCode) : null;
-  if (bc) bc.onmessage = e => clientHandleMessage(e.data);
-  connectMqttForCode('client', roomCode, clientHandleMessage);
+  initNetwork('client', code, clientHandleIncoming);
 }
 
-function clientSend(msg) { publishMqttFor('client', roomCode, msg); }
+function clientSend(msg) {
+  publishMsg(msg);
+}
 
-function clientHandleMessage(msg) {
+function clientHandleIncoming(msg) {
   if (!msg || typeof msg !== 'object') return;
+
   if (msg.type === 'LOBBY') {
     lastLobby = msg;
     if (!clientJoined) {
+      refreshClientGrid();
       const me = msg.players.find(p => p.id === myId);
-      if (me) {
-        myStyleId = me.styleId; clientJoined = true; showClientJoined();
-      } else {
-        refreshClientGrid();
-      }
+      if (me) confirmHostAck(me.styleId);
+    } else {
+      if (msg.players.some(p => p.id === myId)) confirmHostAck(myStyleId);
     }
+  } else if (msg.type === 'JOIN_ACK') {
+    if (msg.id === myId) confirmHostAck(myStyleId);
   } else if (msg.type === 'QUESTION') {
     if (!clientJoined) return;
     renderClientQuestion(msg);
@@ -1067,6 +1200,7 @@ function clientHandleMessage(msg) {
     }
   } else if (msg.type === 'STATE') {
     if (!clientJoined) return;
+    if (msg.playersStats && msg.playersStats[myId]) confirmHostAck(myStyleId);
     updateClientBattleState(msg);
   } else if (msg.type === 'GAME_OVER') {
     if (!clientJoined) return;
@@ -1074,14 +1208,44 @@ function clientHandleMessage(msg) {
   }
 }
 
+function confirmHostAck(styleId) {
+  if (!clientJoined) return;
+  if (styleId) myStyleId = styleId;
+  if (!hostConfirmed) {
+    hostConfirmed = true;
+    const st = getStyle(myStyleId);
+    document.getElementById('clientHello').textContent = `${myName} (${st.name}) в отряде!`;
+    document.getElementById('clientWaitText').textContent = '✅ Учитель вас видит. Ждите начала битвы…';
+    document.getElementById('clientWaitText').style.color = '#4ade80';
+    const c = document.getElementById('clientWaitAvatar'); c.width = 16; c.height = 22;
+    drawAvatarPixels(c.getContext('2d'), st);
+  }
+}
+
 function showClientJoined() {
   document.getElementById('clientJoinView').classList.add('hidden');
   document.getElementById('clientWaitView').classList.remove('hidden');
+
   const st = getStyle(myStyleId);
-  document.getElementById('clientHello').textContent = `${myName} (${st.name}) в отряде!`;
+  document.getElementById('clientHello').textContent = `${myName} (${st.name})`;
+  document.getElementById('clientWaitText').textContent = '⏳ Отправляем заявку учителю…';
+  document.getElementById('clientWaitText').style.color = '#facc15';
+
   const c = document.getElementById('clientWaitAvatar'); c.width = 16; c.height = 22;
   drawAvatarPixels(c.getContext('2d'), st);
-  clientSend({ type: 'JOIN_CONFIRMED', id: myId, name: myName, styleId: myStyleId });
+
+  // Повторяем JOIN, пока учитель не подтвердит
+  clearInterval(joinRetryTimer);
+  clearInterval(pingTimer);
+  const sendJoin = () => {
+    if (hostConfirmed) return;
+    clientSend({ type: 'JOIN', id: myId, name: myName, styleId: myStyleId });
+  };
+  sendJoin();
+  joinRetryTimer = setInterval(sendJoin, 1500);
+  pingTimer = setInterval(() => {
+    if (!hostConfirmed) clientSend({ type: 'PING', id: myId });
+  }, 2500);
 }
 
 function renderClientQuestion(msg) {
@@ -1089,7 +1253,9 @@ function renderClientQuestion(msg) {
   document.getElementById('clientBattleView').classList.remove('hidden');
   document.getElementById('clientGameOverBox').classList.add('hidden');
   document.getElementById('clientQuestionBox').classList.remove('hidden');
-  if (lastAnsweredRoundId === msg.roundId) return;
+
+  if (lastAnsweredRoundId === msg.roundId || currentClientRoundId === msg.roundId) return;
+  currentClientRoundId = msg.roundId;
 
   document.getElementById('clientPlayerLabel').textContent = myName;
   document.getElementById('clientQuestionText').textContent = msg.question.q;
@@ -1145,7 +1311,7 @@ function updateClientBattleState(state) {
     document.getElementById('stDealt').textContent = myStats.dealt;
     document.getElementById('stAdded').textContent = myStats.added;
   }
-  if (state.started && document.getElementById('clientBattleView').classList.contains('hidden')) {
+  if (state.started && document.getElementById('clientWaitView').classList.contains('hidden') === false) {
     document.getElementById('clientWaitView').classList.add('hidden');
     document.getElementById('clientBattleView').classList.remove('hidden');
   }
@@ -1176,12 +1342,10 @@ function clientJoinSubmit() {
   myName = name;
   myStyleId = clientSelectedStyle;
   clientJoined = true;
+  hostConfirmed = false;
 
+  document.getElementById('clientHeaderCode').textContent = code;
   initClientNetwork(code);
-  setTimeout(() => {
-    clientSend({ type: 'JOIN', id: myId, name: myName, styleId: myStyleId });
-  }, 400);
-
   showClientJoined();
 }
 
@@ -1189,15 +1353,9 @@ function clientJoinSubmit() {
 // 10. ОБРАБОТЧИКИ
 // ============================================================
 function bindEvents() {
-  // Выбор роли
-  document.getElementById('roleTeacherBtn').onclick = () => {
-    initHost();
-  };
-  document.getElementById('roleStudentBtn').onclick = () => {
-    showClientScreen('');
-  };
+  document.getElementById('roleTeacherBtn').onclick = () => initHost();
+  document.getElementById('roleStudentBtn').onclick = () => showClientScreen('');
 
-  // Хост: старт
   document.getElementById('startBattleBtn').onclick = () => {
     if (battleStarted) document.getElementById('lobbyOverlay').classList.add('hidden');
     else startBattle();
@@ -1224,6 +1382,7 @@ function bindEvents() {
       setTimeout(() => btn.textContent = '📋 Копировать ссылку', 1600);
     } catch (e) { prompt('Скопируйте ссылку:', link); }
   };
+  document.getElementById('qrRegenBtn').onclick = () => refreshQr();
   document.getElementById('routineBtn').onclick = () => {
     if (!battleStarted || gameFinished) return;
     revealCorrectAnswer();
@@ -1233,7 +1392,6 @@ function bindEvents() {
     if (confirm('Завершить битву и показать итоги?')) finishGame(bossHp <= 0);
   };
 
-  // Ручное добавление
   let hostManualStyle = null;
   document.getElementById('addPlayerBtn').onclick = () => {
     const taken = new Set(players.map(p => p.styleId));
@@ -1251,10 +1409,10 @@ function bindEvents() {
     const name = document.getElementById('hostJoinName').value.trim();
     if (!name || !hostManualStyle) return;
     addOrUpdatePlayer({ id: genId(), name, styleId: hostManualStyle });
+    syncLobbyBroadcast();
     document.getElementById('hostJoinOverlay').classList.add('hidden');
   };
 
-  // Итоги
   document.getElementById('backToLobbyBtn').onclick = () => {
     document.getElementById('resultsOverlay').classList.add('hidden');
     battleStarted = false; gameFinished = false;
@@ -1267,8 +1425,12 @@ function bindEvents() {
     startBattle();
   };
 
-  // Клиент
   document.getElementById('clientJoinBtn').onclick = clientJoinSubmit;
+  document.getElementById('clientRetryBtn').onclick = () => {
+    if (!clientJoined) return;
+    hostConfirmed = false;
+    showClientJoined();
+  };
   document.getElementById('clientRoomCodeInput').addEventListener('input', e => {
     e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
   });
@@ -1285,12 +1447,10 @@ bindEvents();
 if (IS_HOST_URL) {
   initHost();
 } else if (URL_JOIN_CODE) {
-  // На хостингах без iframe (Netlify, GitHub Pages) параметр сработает сразу
   showClientScreen(URL_JOIN_CODE);
   roomCode = URL_JOIN_CODE;
   initClientNetwork(URL_JOIN_CODE);
 } else {
-  // В iframe BrewPage параметры не видны — показываем выбор роли
   document.getElementById('roleOverlay').classList.remove('hidden');
 }
 </script>
