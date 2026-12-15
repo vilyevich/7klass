@@ -602,8 +602,14 @@ function connectMqttForCode(role, code, onMessage) {
 
         const subTopic = role === 'host' ? topicHost(code) : topicClients(code);
         client.subscribe(subTopic, { qos: 0 }, () => {
-          if (role === 'client') publishMqttFor(role, code, { type: 'HELLO' });
-        });
+        if (role === 'client') {
+          if (clientJoined && myId) {
+            publishMqttFor(role, code, { type: 'JOIN', id: myId, name: myName, styleId: myStyleId });
+          } else {
+            publishMqttFor(role, code, { type: 'HELLO' });
+          }
+        }
+      });
       });
       client.on('message', (t, payload) => {
         try { onMessage(JSON.parse(payload.toString())); } catch (e) {}
