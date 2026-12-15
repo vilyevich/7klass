@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Битва с боссом «Мимо» • Единицы измерения информации (7 класс)</title>
+<title>Битва с боссом «Тёмный ГигаБайт» • Единицы измерения информации (7 класс)</title>
 <script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
@@ -164,7 +164,7 @@
 <!-- ================= ВЫБОР РОЛИ ================= -->
 <div id="roleOverlay">
   <div class="role-card">
-    <h1>⚔️ Битва с боссом «Мимо»</h1>
+    <h1>⚔️ Битва с боссом «Тёмный ГигаБайт»</h1>
     <p>Единицы измерения информации • 7 класс</p>
     <div class="role-btns">
       <button class="btn btn-primary" id="roleTeacherBtn">🖥️ Я УЧИТЕЛЬ (проектор / доска)</button>
@@ -195,7 +195,7 @@
     <div class="floating-layer" id="floatingLayer"></div>
     <div class="hud-bottom">
       <div class="question-header">
-        <span id="bossSpeech">Босс «Мимо» ждёт ответов учеников!</span>
+        <span id="bossSpeech">Босс «Тёмный ГигаБайт» ждёт ответов учеников!</span>
         <div class="hud-right">
           <span id="answeredCounter">Ответили: 0 / 0</span>
           <span id="roundCounter">Раунд: 0</span>
@@ -214,7 +214,7 @@
 <!-- ================= ЛОББИ ================= -->
 <div class="overlay hidden" id="lobbyOverlay">
   <div class="card">
-    <h1>⚔️ Битва с боссом «Мимо»</h1>
+    <h1>⚔️ Битва с боссом «Тёмный ГигаБайт»</h1>
     <p class="sub">Единицы измерения информации • 7 класс</p>
     <div class="lobby-grid">
       <div>
@@ -269,7 +269,7 @@
 <!-- ================= КРУПНЫЙ QR ================= -->
 <div class="overlay hidden" id="qrFullscreen" style="z-index:400;background:rgba(15,23,42,0.96)">
   <div class="qr-fs-card">
-    <div class="qr-fs-title">⚔️ Битва с боссом «Мимо»</div>
+    <div class="qr-fs-title">⚔️ Битва с боссом «Тёмный ГигаБайт»</div>
     <div class="qr-fs-sub">📱 Отсканируйте QR или введите код комнаты вручную</div>
     <div class="qr-fs-frame" id="qrFsFrame"></div>
     <div class="qr-fs-sub">КОД КОМНАТЫ:</div>
@@ -345,7 +345,7 @@
       </div>
       <div class="mobile-hp-box">
         <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin-bottom:4px">
-          <span>БОСС «МИМО»</span><span id="clientBossHpText">1000 / 1000</span>
+          <span>БОСС «Тёмный ГигаБайт»</span><span id="clientBossHpText">1000 / 1000</span>
         </div>
         <div class="hp-bar-bg"><div class="hp-bar-fill" id="clientHpFill" style="width:100%"></div></div>
       </div>
@@ -1074,7 +1074,7 @@ function finishGame(bossDefeated = true) {
 
 function showResultsTable(bossDefeated) {
   document.getElementById('resultsTitle').textContent =
-    bossDefeated ? '🎉 БОСС «МИМО» ПОВЕРЖЕН! Итоги битвы' : '🏁 Битва завершена. Итоги';
+    bossDefeated ? '🎉 БОСС «Тёмный ГигаБайт» ПОВЕРЖЕН! Итоги битвы' : '🏁 Битва завершена. Итоги';
   document.getElementById('resultsSubtitle').textContent = `Итоговое HP босса: ${bossHp} / ${bossMaxHp}`;
 
   const sorted = players.slice().sort((a, b) => b.dealt - a.dealt || b.correct - a.correct || a.added - b.added);
