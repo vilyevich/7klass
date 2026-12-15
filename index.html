@@ -1001,7 +1001,6 @@ function handleClientAnswer(msg) {
       studentEl.classList.add('attacking', 'answered-correct');
       setTimeout(() => studentEl.classList.remove('attacking'), 650);
     }
-    spawnFloatingText('-1');
     spawnFloatingText(`-${dmgCorrect}`);
     const bz = document.getElementById('bossZone');
     bz.classList.add('damaged'); setTimeout(() => bz.classList.remove('damaged'), 420);
