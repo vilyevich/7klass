@@ -202,6 +202,7 @@
           <button class="hud-btn" id="openLobbyBtn">👥 Лобби (0)</button>
           <button class="hud-btn" id="showQrHudBtn">📱 QR / Код</button>
           <button class="hud-btn" id="finishEarlyBtn">🏁 Итоги</button>
+         <button class="hud-btn" id="soundToggleBtn" onclick="toggleSound()">🔊 Звук</button>
         </div>
       </div>
       <div class="question-text" id="questionText">Нажмите «Начать битву» в лобби…</div>
@@ -369,6 +370,206 @@
 </div>
 
 <script>
+ // ============================================================
+// 0. ЗВУКОВОЙ ДВИЖОК (8-битный синтез, без внешних файлов)
+// ============================================================
+let audioCtx = null;
+let soundMuted = false;
+const MASTER_VOLUME = 0.35;
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+// Разблокировка звука при первом клике/касании
+document.addEventListener('pointerdown', () => getAudioCtx(), { passive: true });
+
+function toggleSound() {
+  soundMuted = !soundMuted;
+  const btn = document.getElementById('soundToggleBtn');
+  if (btn) btn.textContent = soundMuted ? '🔇 Без звука' : '🔊 Звук';
+}
+
+// Звук атаки по боссу (правильный ответ)
+function playAttackSound() {
+  if (soundMuted) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // 1) Шумовой «вжик» / удар
+  const bufferSize = Math.floor(ctx.sampleRate * 0.14);
+  const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  }
+  const noise = ctx.createBufferSource();
+  noise.buffer = noiseBuffer;
+
+  const noiseFilter = ctx.createBiquadFilter();
+  noiseFilter.type = 'bandpass';
+  noiseFilter.frequency.setValueAtTime(1800, now);
+  noiseFilter.frequency.exponentialRampToValueAtTime(300, now + 0.14);
+  noiseFilter.Q.value = 1.2;
+
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(MASTER_VOLUME, now);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+  noise.connect(noiseFilter);
+  noiseFilter.connect(noiseGain);
+  noiseGain.connect(ctx.destination);
+  noise.start(now);
+
+  // 2) Низкий «бум» попадания
+  const thump = ctx.createOscillator();
+  const thumpGain = ctx.createGain();
+  thump.type = 'triangle';
+  thump.frequency.setValueAtTime(220, now);
+  thump.frequency.exponentialRampToValueAtTime(45, now + 0.18);
+  thumpGain.gain.setValueAtTime(MASTER_VOLUME * 1.1, now);
+  thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  thump.connect(thumpGain);
+  thumpGain.connect(ctx.destination);
+  thump.start(now);
+  thump.stop(now + 0.21);
+
+  // 3) Ретро-«искра» урона
+  const blip = ctx.createOscillator();
+  const blipGain = ctx.createGain();
+  blip.type = 'square';
+  blip.frequency.setValueAtTime(520, now + 0.03);
+  blip.frequency.exponentialRampToValueAtTime(130, now + 0.16);
+  blipGain.gain.setValueAtTime(MASTER_VOLUME * 0.5, now + 0.03);
+  blipGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  blip.connect(blipGain);
+  blipGain.connect(ctx.destination);
+  blip.start(now + 0.03);
+  blip.stop(now + 0.17);
+}
+
+// Звук лечения босса (неправильный ответ)
+function playBossHealSound() {
+  if (soundMuted) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(140, now);
+  osc.frequency.exponentialRampToValueAtTime(460, now + 0.28);
+
+  const lfo = ctx.createOscillator();
+  const lfoGain = ctx.createGain();
+  lfo.frequency.value = 18;
+  lfoGain.gain.value = 25;
+  lfo.connect(lfoGain);
+  lfoGain.connect(osc.frequency);
+  lfo.start(now);
+  lfo.stop(now + 0.32);
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(500, now);
+  filter.frequency.exponentialRampToValueAtTime(1800, now + 0.28);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(MASTER_VOLUME * 0.9, now + 0.06);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.33);
+}
+
+// Звук победы над боссом (HP = 0)
+function playVictorySound() {
+  if (soundMuted) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const bufferSize = Math.floor(ctx.sampleRate * 0.45);
+  const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+  }
+  const noise = ctx.createBufferSource();
+  noise.buffer = noiseBuffer;
+  const nFilter = ctx.createBiquadFilter();
+  nFilter.type = 'lowpass';
+  nFilter.frequency.setValueAtTime(1200, now);
+  nFilter.frequency.exponentialRampToValueAtTime(80, now + 0.45);
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(MASTER_VOLUME, now);
+  nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+  noise.connect(nFilter); nFilter.connect(nGain); nGain.connect(ctx.destination);
+  noise.start(now);
+
+  // Короткая победная мелодия (C5 -> E5 -> G5 -> C6)
+  const notes = [523.25, 659.25, 783.99, 1046.50];
+  notes.forEach((freq, i) => {
+    const t = now + 0.18 + i * 0.11;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(MASTER_VOLUME * 0.55, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + (i === notes.length - 1 ? 0.35 : 0.12));
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t); osc.stop(t + (i === notes.length - 1 ? 0.36 : 0.13));
+  });
+}
+
+// Короткий звук подключения игрока в лобби
+function playJoinSound() {
+  if (soundMuted) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [660, 880].forEach((freq, i) => {
+    const t = now + i * 0.08;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(MASTER_VOLUME * 0.4, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.1);
+  });
+}
+
+// Короткий отклик на телефоне ученика
+function playClientFeedbackSound(isCorrect) {
+  if (soundMuted) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = isCorrect ? 'triangle' : 'sawtooth';
+  osc.frequency.setValueAtTime(isCorrect ? 600 : 220, now);
+  if (isCorrect) osc.frequency.exponentialRampToValueAtTime(900, now + 0.12);
+  else osc.frequency.exponentialRampToValueAtTime(130, now + 0.18);
+  g.gain.setValueAtTime(MASTER_VOLUME * 0.7, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(now); osc.stop(now + 0.21);
+}
 // ============================================================
 // 1. ПЕРСОНАЖИ
 // ============================================================
@@ -876,6 +1077,7 @@ function addOrUpdatePlayer({ id, name, styleId }) {
       sid = free ? free.id : AVATAR_STYLES[Math.floor(Math.random() * AVATAR_STYLES.length)].id;
     }
     players.push({ id, name, styleId: sid, correct: 0, wrong: 0, dealt: 0, added: 0, xp: 0 });
+   if (!battleStarted) playJoinSound(); // <-- звук подключения
   }
   renderLobbyPlayers();
 }
@@ -997,6 +1199,7 @@ function handleClientAnswer(msg) {
   if (isCorrect) {
     p.correct++; p.dealt += dmgCorrect; p.xp += dmgCorrect;
     bossHp = Math.max(0, bossHp - dmgCorrect);
+    playAttackSound(); // <-- звук удара по боссу
     if (studentEl) {
       studentEl.classList.add('attacking', 'answered-correct');
       setTimeout(() => studentEl.classList.remove('attacking'), 650);
@@ -1007,6 +1210,7 @@ function handleClientAnswer(msg) {
   } else {
     p.wrong++; p.added += healWrong;
     bossHp = Math.min(9999, bossHp + healWrong);
+    playBossHealSound(); // <-- звук лечения босса
     if (studentEl) {
       studentEl.classList.add('hit', 'answered-wrong');
       setTimeout(() => studentEl.classList.remove('hit'), 450);
@@ -1063,6 +1267,7 @@ function startBattle() {
 function finishGame(bossDefeated = true) {
   if (gameFinished) return;
   gameFinished = true; battleStarted = false;
+ if (bossDefeated) playVictorySound(); // <-- победная мелодия
   publishMsg({
     type: 'GAME_OVER', bossDefeated, bossHp, bossMaxHp,
     playersStats: Object.fromEntries(players.map(p => [p.id, {
@@ -1280,6 +1485,7 @@ function renderClientQuestion(msg) {
 }
 
 function showClientAnswerFeedback(msg) {
+  playClientFeedbackSound(!!msg.isCorrect); // <-- звук на телефоне
   const fb = document.getElementById('clientFeedback');
   const btns = document.querySelectorAll('.mobile-ans-btn');
   btns.forEach(b => b.classList.add('dimmed'));
