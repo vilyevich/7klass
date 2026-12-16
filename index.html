@@ -32,11 +32,30 @@
 
   /* Хост */
   #hostApp { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
-  .topbar { height: 36px; background: #f8fafc; color: #334155; border-bottom: 2px solid #cbd5e1; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 13px; flex-shrink: 0; }
-  .topbar-left span { margin-right: 16px; }
-  .topbar-left span:first-child { font-weight: 700; color: #0f172a; }
-  .topbar-badge { background: #e2e8f0; padding: 3px 10px; border-radius: 12px; font-weight: 700; font-size: 12px; }
-  .game-container { position: relative; flex: 1; width: 100%; overflow: hidden; background: #0f172a url('bg.jpg') center / cover no-repeat; }
+ .topbar {
+    height: 54px;
+    background: #0f172a;
+    border-bottom: 3px solid #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    flex-shrink: 0;
+  }
+  .topbar-title {
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    color: #fef08a;
+    background: #1e293b;
+    padding: 6px 24px;
+    border-radius: 12px;
+    border: 2px solid #facc15;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    text-align: center;
+    white-space: nowrap;
+  }
+ .game-container { position: relative; flex: 1; width: 100%; overflow: hidden; background: #0f172a url('bg.jpg') center / cover no-repeat; }
   #bgCanvas { display: none; }
   .students-layer { position: absolute; top: 17%; left: 1.2%; width: 72%; max-height: 52%; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 5px 4px; z-index: 5; overflow-y: auto; padding: 2px; scrollbar-width: none; }
   .students-layer::-webkit-scrollbar { display: none; }
@@ -176,13 +195,8 @@
 
 <!-- ================= ХОСТ ================= -->
 <div id="hostApp" class="hidden">
-  <div class="topbar">
-    <div class="topbar-left">
-      <span>Содержание сборника</span>
-      <span>Модули</span>
-      <span>Онлайн-урок</span>
-    </div>
-    <div class="topbar-badge">21 / 26 • БИТВА С БОССОМ • 7 КЛАСС</div>
+   <div class="topbar">
+    <div class="topbar-title">Единицы измерения информации • 7 класс</div>
   </div>
   <div class="game-container" id="gameContainer">
     <canvas id="bgCanvas"></canvas>
