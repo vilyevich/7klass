@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Битва с боссом «Тёмный ГигаБайт» • Единицы измерения информации (7 класс)</title>
+<title>Битва с боссом • 7 класс</title>
 <script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
@@ -19,10 +19,10 @@
   .btn-success:hover { background: #15803d; }
   .btn-danger { background: #dc2626; border-color: #f87171; }
   .btn:disabled { opacity: .4; cursor: not-allowed; }
-  input[type="text"], input[type="number"] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 2px solid #475569; background: #0f172a; color: #f8fafc; font-size: 16px; font-weight: 600; outline: none; }
-  input:focus { border-color: #38bdf8; }
+  input[type="text"], input[type="number"], select, textarea { width: 100%; padding: 10px 12px; border-radius: 8px; border: 2px solid #475569; background: #0f172a; color: #f8fafc; font-size: 16px; font-weight: 600; outline: none; font-family: inherit; }
+  input:focus, select:focus, textarea:focus { border-color: #38bdf8; }
+  select { cursor: pointer; padding: 8px 10px; }
 
-  /* Выбор роли */
   #roleOverlay { position: fixed; inset: 0; z-index: 500; background: radial-gradient(circle at top, #1e3a8a, #0f172a 75%); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .role-card { background: #0f172a; border: 2px solid #475569; border-radius: 18px; padding: 24px; width: min(520px, 96vw); text-align: center; box-shadow: 0 14px 0 rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 14px; }
   .role-card h1 { color: #fef08a; font-size: 24px; }
@@ -30,32 +30,10 @@
   .role-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
   .role-btns .btn { padding: 16px; font-size: 17px; }
 
-  /* Хост */
   #hostApp { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
- .topbar {
-    height: 54px;
-    background: #0f172a;
-    border-bottom: 3px solid #475569;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 14px;
-    flex-shrink: 0;
-  }
-  .topbar-title {
-    font-size: 24px;
-    font-weight: 900;
-    letter-spacing: 0.6px;
-    color: #fef08a;
-    background: #1e293b;
-    padding: 6px 24px;
-    border-radius: 12px;
-    border: 2px solid #facc15;
-    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
-    text-align: center;
-    white-space: nowrap;
-  }
- .game-container { position: relative; flex: 1; width: 100%; overflow: hidden; background: #0f172a url('bg.jpg') center / cover no-repeat; }
+  .topbar { height: 54px; background: #0f172a; border-bottom: 3px solid #475569; display: flex; align-items: center; justify-content: center; padding: 0 14px; flex-shrink: 0; }
+  .topbar-title { font-size: 24px; font-weight: 900; letter-spacing: 0.6px; color: #fef08a; background: #1e293b; padding: 6px 24px; border-radius: 12px; border: 2px solid #facc15; box-shadow: 0 4px 0 rgba(0,0,0,.45); text-align: center; white-space: nowrap; }
+  .game-container { position: relative; flex: 1; width: 100%; overflow: hidden; background: #0f172a url('bg.jpg') center / cover no-repeat; }
   #bgCanvas { display: none; }
   .students-layer { position: absolute; top: 17%; left: 1.2%; width: 72%; max-height: 52%; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 5px 4px; z-index: 5; overflow-y: auto; padding: 2px; scrollbar-width: none; }
   .students-layer::-webkit-scrollbar { display: none; }
@@ -64,15 +42,15 @@
   .student.hit { animation: shake 0.45s ease; }
   .student.answered-correct .name-tag { background: #bbf7d0; border-color: #16a34a; }
   .student.answered-wrong .name-tag { background: #fecaca; border-color: #dc2626; }
-  .avatar-canvas { width: 32px; height: 44px; image-rendering: pixelated; filter: drop-shadow(1px 2px 0 rgba(0,0,0,0.28)); }
+  .avatar-canvas { width: 32px; height: 44px; image-rendering: pixelated; filter: drop-shadow(1px 2px 0 rgba(0,0,0,.28)); }
   .name-row { display: flex; align-items: center; gap: 3px; margin-top: -4px; }
-  .status-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,0.5); flex-shrink: 0; }
-  .name-tag { background: rgba(255,255,255,0.9); border: 1px solid #94a3b8; border-radius: 4px; padding: 1px 4px; font-size: 10px; font-weight: 700; color: #1e293b; white-space: nowrap; max-width: 58px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(0,0,0,0.18); }
+  .status-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,.5); flex-shrink: 0; }
+  .name-tag { background: rgba(255,255,255,.9); border: 1px solid #94a3b8; border-radius: 4px; padding: 1px 4px; font-size: 10px; font-weight: 700; color: #1e293b; white-space: nowrap; max-width: 58px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
   .boss-zone { position: absolute; right: 0.5%; bottom: 8%; width: 340px; height: 480px; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; pointer-events: none; }
-  .boss-canvas { width: 310px; height: 400px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(4px 8px 0 rgba(0,0,0,0.3)); }
+  .boss-canvas { width: 310px; height: 400px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(4px 8px 0 rgba(0,0,0,.3)); transition: filter 0.6s ease; }
   .boss-zone.damaged .boss-canvas { animation: bossHit 0.4s ease; }
   .boss-zone.healed .boss-canvas { animation: bossHeal 0.4s ease; }
-  .hp-box { position: absolute; top: 12px; right: 16px; width: 240px; background: #083344; border: 3px solid #94a3b8; border-radius: 8px; padding: 6px 10px; color: #fff; z-index: 15; box-shadow: 0 4px 0 rgba(0,0,0,0.35); }
+  .hp-box { position: absolute; top: 12px; right: 16px; width: 240px; background: #083344; border: 3px solid #94a3b8; border-radius: 8px; padding: 6px 10px; color: #fff; z-index: 15; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
   .hp-title { font-size: 18px; font-weight: 900; letter-spacing: 1px; text-align: center; text-shadow: 2px 2px 0 #000; margin-bottom: 4px; }
   .hp-bar-bg { width: 100%; height: 15px; background: #042f2e; border: 2px solid #000; overflow: hidden; }
   .hp-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #4ade80); transition: width 0.35s ease; }
@@ -80,12 +58,16 @@
   .floating-layer { position: absolute; inset: 0; pointer-events: none; z-index: 18; }
   .dmg-text { position: absolute; font-size: 32px; font-weight: 900; color: #fff; text-shadow: 3px 3px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; animation: floatUp 1.15s forwards; pointer-events: none; white-space: nowrap; }
   .dmg-heal { color: #4ade80; }
-  .hud-bottom { position: absolute; bottom: 12px; left: 14px; right: 245px; background: rgba(15, 23, 42, 0.94); border: 2px solid #64748b; border-radius: 14px; padding: 12px 16px; color: #f8fafc; z-index: 20; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 0 rgba(0,0,0,0.45); }
+  .hud-bottom { position: absolute; bottom: 12px; left: 14px; right: 245px; background: rgba(15,23,42,.94); border: 2px solid #64748b; border-radius: 14px; padding: 12px 16px; color: #f8fafc; z-index: 20; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 0 rgba(0,0,0,.45); }
   .question-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #94a3b8; gap: 10px; flex-wrap: wrap; }
   .hud-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .hud-btn { background: #334155; color: #e2e8f0; border: 1px solid #64748b; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
   .hud-btn:hover { background: #475569; }
-  .question-text { font-size: 19px; font-weight: 800; color: #fef08a; line-height: 1.25; }
+  .question-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .question-text { font-size: 19px; font-weight: 800; color: #fef08a; line-height: 1.25; flex: 1; }
+  .timer-display { font-size: 22px; font-weight: 900; color: #facc15; font-family: monospace; white-space: nowrap; padding: 4px 10px; background: rgba(0,0,0,.4); border-radius: 8px; border: 2px solid #facc15; }
+  .timer-display.timer-danger { color: #f87171; border-color: #f87171; animation: timerPulse 0.6s infinite; }
+  .timer-display.timer-off { opacity: 0.4; border-color: #475569; color: #64748b; }
   .answers-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .answer-card { background: #1e293b; border: 2px solid #475569; border-radius: 8px; padding: 8px 10px; font-size: 14px; font-weight: 700; color: #e2e8f0; display: flex; align-items: center; gap: 8px; }
   .answer-card .opt-letter { background: #334155; color: #38bdf8; width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 900; flex-shrink: 0; }
@@ -95,9 +77,8 @@
   .routine-btn:hover { background: #e2e8f0; }
   .routine-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #64748b; }
 
-  /* Оверлеи */
-  .overlay { position: fixed; inset: 0; z-index: 200; background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 14px; }
-  .card { background: #0f172a; border: 2px solid #475569; border-radius: 16px; padding: 20px 24px; color: #e2e8f0; width: min(960px, 96vw); box-shadow: 0 12px 0 rgba(0,0,0,0.45); max-height: 94vh; overflow-y: auto; }
+  .overlay { position: fixed; inset: 0; z-index: 200; background: rgba(15,23,42,.86); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .card { background: #0f172a; border: 2px solid #475569; border-radius: 16px; padding: 20px 24px; color: #e2e8f0; width: min(960px, 96vw); box-shadow: 0 12px 0 rgba(0,0,0,.45); max-height: 94vh; overflow-y: auto; }
   .card h1 { font-size: 25px; color: #fef08a; margin-bottom: 4px; }
   .card h2 { font-size: 20px; color: #fef08a; margin-bottom: 8px; }
   .sub { color: #94a3b8; font-size: 14px; margin-bottom: 14px; }
@@ -110,7 +91,8 @@
   .badge.warn { color: #fca5a5; border-color: #7f1d1d; }
   .settings-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 14px; background: #1e293b; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
   .settings-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #94a3b8; }
-  .settings-grid input { padding: 6px 8px; font-size: 14px; }
+  .settings-grid input, .settings-grid select { padding: 6px 8px; font-size: 14px; }
+  .settings-grid-wide { grid-template-columns: 1fr 1fr; }
   .lobby-players { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; min-height: 60px; max-height: 155px; overflow-y: auto; padding: 6px; border: 1px dashed #334155; border-radius: 10px; }
   .lobby-empty { color: #64748b; font-size: 13px; padding: 10px; }
   .lobby-chip { display: flex; align-items: center; gap: 6px; background: #1e293b; border: 1px solid #475569; border-radius: 20px; padding: 4px 10px 4px 6px; font-weight: 600; font-size: 13px; }
@@ -146,7 +128,6 @@
   .results-table td:first-child { font-weight: 900; color: #facc15; }
   .results-player-cell { display: flex; align-items: center; justify-content: center; gap: 6px; }
 
-  /* Клиент */
   #clientApp { position: fixed; inset: 0; z-index: 300; overflow-y: auto; background: radial-gradient(circle at top, #1e3a8a, #0f172a 75%); display: flex; flex-direction: column; align-items: center; padding: 14px; }
   .mobile-box { width: min(440px, 100%); background: #0f172a; border: 2px solid #475569; border-radius: 16px; padding: 16px; color: #f8fafc; box-shadow: 0 10px 0 rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 10px; }
   .mobile-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #94a3b8; border-bottom: 1px solid #1e293b; padding-bottom: 8px; gap: 8px; }
@@ -156,6 +137,9 @@
   .mobile-stats-bar .c-good b { color: #4ade80; }
   .mobile-stats-bar .c-bad b { color: #f87171; }
   .mobile-q-text { font-size: 18px; font-weight: 800; color: #fef08a; line-height: 1.3; padding: 8px 4px; }
+  .mobile-timer { text-align: center; font-size: 16px; font-weight: 900; color: #facc15; font-family: monospace; min-height: 22px; }
+  .mobile-timer.timer-danger { color: #f87171; animation: timerPulse 0.6s infinite; }
+  .mobile-timer.timer-off { opacity: 0.35; }
   .mobile-answers { display: flex; flex-direction: column; gap: 9px; }
   .mobile-ans-btn { width: 100%; padding: 14px 14px; border-radius: 10px; border: 2px solid #64748b; background: #1e293b; color: #fff; font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: .12s; }
   .mobile-ans-btn:active { transform: scale(0.99); }
@@ -171,11 +155,16 @@
   .code-input-wrap { display: flex; gap: 8px; align-items: center; }
   .code-input-wrap input { text-transform: uppercase; letter-spacing: 6px; font-family: monospace; font-size: 22px; text-align: center; }
 
+  .qe-textarea { width: 100%; height: 380px; padding: 10px; font-family: monospace; font-size: 12px; background: #0f172a; color: #f8fafc; border: 2px solid #475569; border-radius: 8px; resize: vertical; line-height: 1.4; }
+  .qe-note { color: #fca5a5; margin-top: 8px; font-size: 13px; min-height: 18px; }
+  .qe-note.ok { color: #86efac; }
+
   @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(0.8); } 30% { transform: translateY(-18px) scale(1.15); } 100% { opacity: 0; transform: translateY(-68px) scale(1); } }
-  @keyframes jumpAttack { 0% { transform: translate(0, 0) scale(1); } 35% { transform: translate(140px, -38px) scale(1.25); } 70% { transform: translate(170px, -15px) scale(1.1); } 100% { transform: translate(0, 0) scale(1); } }
-  @keyframes bossHit { 0%, 100% { transform: translateX(0); filter: brightness(1); } 30% { transform: translateX(15px); filter: brightness(2) sepia(1) hue-rotate(-50deg); } 65% { transform: translateX(-10px); } }
-  @keyframes bossHeal { 0%, 100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.06); filter: brightness(1.4) drop-shadow(0 0 12px #4ade80); } }
-  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  @keyframes jumpAttack { 0% { transform: translate(0,0) scale(1); } 35% { transform: translate(140px,-38px) scale(1.25); } 70% { transform: translate(170px,-15px) scale(1.1); } 100% { transform: translate(0,0) scale(1); } }
+  @keyframes bossHit { 0%,100% { transform: translateX(0); filter: brightness(1); } 30% { transform: translateX(15px); filter: brightness(2) sepia(1) hue-rotate(-50deg); } 65% { transform: translateX(-10px); } }
+  @keyframes bossHeal { 0%,100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.06); filter: brightness(1.4) drop-shadow(0 0 12px #4ade80); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  @keyframes timerPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
 </style>
 </head>
 <body>
@@ -183,20 +172,20 @@
 <!-- ================= ВЫБОР РОЛИ ================= -->
 <div id="roleOverlay">
   <div class="role-card">
-    <h1>⚔️ Битва с боссом «Тёмный ГигаБайт»</h1>
-    <p>Единицы измерения информации • 7 класс</p>
+    <h1>⚔️ Битва с боссом</h1>
+    <p id="roleSubtitle">Файлы и файловая система • 7 класс</p>
     <div class="role-btns">
       <button class="btn btn-primary" id="roleTeacherBtn">🖥️ Я УЧИТЕЛЬ (проектор / доска)</button>
       <button class="btn btn-success" id="roleStudentBtn">📱 Я УЧЕНИК — войти в игру</button>
     </div>
-    <p style="font-size:12px;color:#64748b">Учитель создаёт комнату и показывает код. Ученики вводят код, имя и выбирают персонажа.</p>
+    <p style="font-size:12px;color:#64748b">Учитель создаёт комнату, выбирает игру, настраивает таймер и вопросы. Ученики вводят код, имя и выбирают персонажа.</p>
   </div>
 </div>
 
 <!-- ================= ХОСТ ================= -->
 <div id="hostApp" class="hidden">
-   <div class="topbar">
-    <div class="topbar-title">Единицы измерения информации • 7 класс</div>
+  <div class="topbar">
+    <div class="topbar-title" id="topbarTitle">Файлы и файловая система • 7 класс</div>
   </div>
   <div class="game-container" id="gameContainer">
     <canvas id="bgCanvas"></canvas>
@@ -209,17 +198,20 @@
     <div class="floating-layer" id="floatingLayer"></div>
     <div class="hud-bottom">
       <div class="question-header">
-        <span id="bossSpeech">Босс «Тёмный ГигаБайт» ждёт ответов учеников!</span>
+        <span id="bossSpeech">Ждём ответов учеников…</span>
         <div class="hud-right">
           <span id="answeredCounter">Ответили: 0 / 0</span>
           <span id="roundCounter">Раунд: 0</span>
           <button class="hud-btn" id="openLobbyBtn">👥 Лобби (0)</button>
           <button class="hud-btn" id="showQrHudBtn">📱 QR / Код</button>
           <button class="hud-btn" id="finishEarlyBtn">🏁 Итоги</button>
-         <button class="hud-btn" id="soundToggleBtn" onclick="toggleSound()">🔊 Звук</button>
+          <button class="hud-btn" id="soundToggleBtn" onclick="toggleSound()">🔊 Звук</button>
         </div>
       </div>
-      <div class="question-text" id="questionText">Нажмите «Начать битву» в лобби…</div>
+      <div class="question-row">
+        <div class="question-text" id="questionText">Нажмите «Начать битву» в лобби…</div>
+        <div class="timer-display timer-off" id="timerDisplay">⏱ —</div>
+      </div>
       <div class="answers-row" id="answersRow"></div>
     </div>
     <button class="routine-btn" id="routineBtn">Следующий вопрос ▶</button>
@@ -229,8 +221,8 @@
 <!-- ================= ЛОББИ ================= -->
 <div class="overlay hidden" id="lobbyOverlay">
   <div class="card">
-    <h1>⚔️ Битва с боссом «Тёмный ГигаБайт»</h1>
-    <p class="sub">Единицы измерения информации • 7 класс</p>
+    <h1 id="lobbyTitle">⚔️ Битва с боссом</h1>
+    <p class="sub" id="lobbySubtitle">Файлы и файловая система • 7 класс</p>
     <div class="lobby-grid">
       <div>
         <div class="room-row">
@@ -238,18 +230,35 @@
           <span class="room-code" id="roomCodeDisplay">----</span>
           <span class="badge" id="hostNetBadge">подключение…</span>
         </div>
+
+        <div class="settings-grid settings-grid-wide">
+          <label>🎮 Игра (тема)
+            <select id="cfgGame">
+              <option value="files">Хранитель Файлов — файлы и ФС</option>
+              <option value="binary">Бинарный Дракон — единицы информации</option>
+              <option value="security">Антивирус против Червя — безопасность</option>
+            </select>
+          </label>
+          <label>⏱ Время на ответ, сек (0 = без таймера)
+            <input type="number" id="cfgTimer" value="25" min="0" max="300">
+          </label>
+        </div>
+
         <div class="settings-grid">
           <label>HP босса<input type="number" id="cfgMaxHp" value="1000" min="100" max="10000" step="50"></label>
           <label>Урон (−HP)<input type="number" id="cfgDmg" value="15" min="5" max="200" step="5"></label>
           <label>Лечение (+HP)<input type="number" id="cfgHeal" value="10" min="1" max="200" step="5"></label>
         </div>
+
         <div class="lobby-players" id="lobbyPlayers"></div>
         <div class="lobby-actions">
           <button class="btn btn-primary" id="addPlayerBtn">+ Добавить игрока вручную</button>
           <button class="btn btn-success" id="startBattleBtn" disabled>▶ Начать битву</button>
+          <button class="btn" id="openQuestionEditorBtn">✏️ Редактор вопросов</button>
         </div>
         <div class="hint">
-          Ученики сканируют QR-код, вводят имя, выбирают персонажа и жмут «В бой». Если кто-то не появился в списке — проверьте, что на телефоне зелёный значок «онлайн ✓».
+          <b>Как играть:</b> ученики сканируют QR, вводят имя, выбирают персонажа, жмут «В бой». Учитель запускает битву. Верные ответы бьют босса, ошибки лечат его. Если кто-то не появился — проверьте зелёный значок «онлайн ✓» на его телефоне.
+          <br><b>Смена игры</b> работает только до начала битвы — все игроки увидят новую тему автоматически.
         </div>
       </div>
       <div class="qr-panel">
@@ -258,11 +267,26 @@
         <div class="room-code" id="qrRoomCaption">----</div>
         <button class="btn btn-primary" id="showBigQrBtn" style="width:100%">🔍 Крупный QR / Код</button>
         <button class="btn" id="copyLinkBtn" style="width:100%">📋 Копировать ссылку</button>
-        <div style="font-size:10px;color:#64748b;text-align:left;width:100%;margin-top:4px">
-          Публичная ссылка на файл:
-        </div>
-        <input type="text" class="qr-url-input" id="qrUrlInput" placeholder="https://vilyevich.github.io/7klass/">
+        <div style="font-size:10px;color:#64748b;text-align:left;width:100%;margin-top:4px">Публичная ссылка (GitHub Pages):</div>
+        <input type="text" class="qr-url-input" id="qrUrlInput" placeholder="https://ваш-логин.github.io/репозиторий/">
         <button class="btn" id="qrRegenBtn" style="width:100%;padding:6px;font-size:12px">↻ Обновить QR</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= РЕДАКТОР ВОПРОСОВ ================= -->
+<div class="overlay hidden" id="questionEditorOverlay" style="z-index:280">
+  <div class="card" style="width:min(820px,96vw)">
+    <h2>✏️ Редактор вопросов — <span id="qeGameName">Хранитель Файлов</span></h2>
+    <p class="sub">Формат JSON: массив объектов <code style="color:#7dd3fc">{ q, options: [4 шт.], correct: 0–3, hint }</code>. Сохранение в браузере (localStorage) — действует только на этом компьютере. После сохранения вопросы применятся со следующего раунда.</p>
+    <textarea id="questionEditorText" class="qe-textarea" spellcheck="false"></textarea>
+    <div class="qe-note" id="questionEditorNote"></div>
+    <div style="display:flex;gap:10px;justify-content:space-between;margin-top:10px;flex-wrap:wrap">
+      <button class="btn" id="questionEditorReset">↻ Сбросить к стандарту</button>
+      <div style="display:flex;gap:10px">
+        <button class="btn" id="questionEditorCancel">Отмена</button>
+        <button class="btn btn-success" id="questionEditorSave">💾 Сохранить</button>
       </div>
     </div>
   </div>
@@ -282,9 +306,9 @@
 </div>
 
 <!-- ================= КРУПНЫЙ QR ================= -->
-<div class="overlay hidden" id="qrFullscreen" style="z-index:400;background:rgba(15,23,42,0.96)">
+<div class="overlay hidden" id="qrFullscreen" style="z-index:400;background:rgba(15,23,42,.96)">
   <div class="qr-fs-card">
-    <div class="qr-fs-title">⚔️ Битва с боссом «Тёмный ГигаБайт»</div>
+    <div class="qr-fs-title" id="qrFsTitle">⚔️ Битва с боссом</div>
     <div class="qr-fs-sub">📱 Отсканируйте QR или введите код комнаты вручную</div>
     <div class="qr-fs-frame" id="qrFsFrame"></div>
     <div class="qr-fs-sub">КОД КОМНАТЫ:</div>
@@ -296,7 +320,7 @@
 <!-- ================= ИТОГИ ================= -->
 <div class="overlay hidden" id="resultsOverlay" style="z-index:350">
   <div class="card" style="width:min(960px,96vw)">
-    <h1 id="resultsTitle">🎉 БОСС ПОВЕРЖЕН! Итоги</h1>
+    <h1 id="resultsTitle">🎉 Итоги битвы</h1>
     <p class="sub" id="resultsSubtitle"></p>
     <table class="results-table">
       <thead>
@@ -323,22 +347,16 @@
         <span>Комната: <b id="clientHeaderCode" style="color:#facc15;font-family:monospace">----</b></span>
         <span class="badge" id="clientNetBadge">подключение…</span>
       </div>
-
       <div style="margin-top:8px" id="clientCodeRow">
         <label style="font-size:12px;color:#94a3b8">Код комнаты (5 букв/цифр):</label>
-        <div class="code-input-wrap">
-          <input type="text" id="clientRoomCodeInput" maxlength="5" placeholder="UCSSC">
-        </div>
+        <div class="code-input-wrap"><input type="text" id="clientRoomCodeInput" maxlength="5" placeholder="ABCDE"></div>
       </div>
-
       <div>
         <label style="font-size:12px;color:#94a3b8">Ваше имя:</label>
         <input type="text" id="clientNameInput" maxlength="14" placeholder="Например: Аня">
       </div>
-
       <div style="font-size:12px;color:#94a3b8;margin-top:4px">Выберите персонажа:</div>
       <div class="avatar-grid" id="clientAvatarGrid"></div>
-
       <button class="btn btn-success" id="clientJoinBtn" style="width:100%;padding:14px;font-size:17px">⚔️ В бой!</button>
       <div class="mobile-note" id="clientJoinNote"></div>
     </div>
@@ -360,7 +378,7 @@
       </div>
       <div class="mobile-hp-box">
         <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin-bottom:4px">
-          <span>БОСС «Тёмный ГигаБайт»</span><span id="clientBossHpText">1000 / 1000</span>
+          <span id="clientBossLabel">БОСС</span><span id="clientBossHpText">1000 / 1000</span>
         </div>
         <div class="hp-bar-bg"><div class="hp-bar-fill" id="clientHpFill" style="width:100%"></div></div>
       </div>
@@ -372,6 +390,7 @@
       </div>
       <div id="clientQuestionBox">
         <div class="mobile-q-text" id="clientQuestionText">Ожидание вопроса…</div>
+        <div class="mobile-timer timer-off" id="clientTimerBox">⏱ —</div>
         <div class="mobile-answers" id="clientAnswers"></div>
         <div class="mobile-feedback hidden" id="clientFeedback"></div>
       </div>
@@ -384,8 +403,8 @@
 </div>
 
 <script>
- // ============================================================
-// 0. ЗВУКОВОЙ ДВИЖОК (8-битный синтез, без внешних файлов)
+// ============================================================
+// 0. ЗВУК
 // ============================================================
 let audioCtx = null;
 let soundMuted = false;
@@ -396,13 +415,9 @@ function getAudioCtx() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) audioCtx = new AC();
   }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
-  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   return audioCtx;
 }
-
-// Разблокировка звука при первом клике/касании
 document.addEventListener('pointerdown', () => getAudioCtx(), { passive: true });
 
 function toggleSound() {
@@ -411,179 +426,91 @@ function toggleSound() {
   if (btn) btn.textContent = soundMuted ? '🔇 Без звука' : '🔊 Звук';
 }
 
-// Звук атаки по боссу (правильный ответ)
 function playAttackSound() {
   if (soundMuted) return;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
+  const ctx = getAudioCtx(); if (!ctx) return;
   const now = ctx.currentTime;
-
-  // 1) Шумовой «вжик» / удар
   const bufferSize = Math.floor(ctx.sampleRate * 0.14);
   const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
   const data = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-  }
-  const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
-
-  const noiseFilter = ctx.createBiquadFilter();
-  noiseFilter.type = 'bandpass';
-  noiseFilter.frequency.setValueAtTime(1800, now);
-  noiseFilter.frequency.exponentialRampToValueAtTime(300, now + 0.14);
-  noiseFilter.Q.value = 1.2;
-
-  const noiseGain = ctx.createGain();
-  noiseGain.gain.setValueAtTime(MASTER_VOLUME, now);
-  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-
-  noise.connect(noiseFilter);
-  noiseFilter.connect(noiseGain);
-  noiseGain.connect(ctx.destination);
-  noise.start(now);
-
-  // 2) Низкий «бум» попадания
-  const thump = ctx.createOscillator();
-  const thumpGain = ctx.createGain();
-  thump.type = 'triangle';
-  thump.frequency.setValueAtTime(220, now);
-  thump.frequency.exponentialRampToValueAtTime(45, now + 0.18);
-  thumpGain.gain.setValueAtTime(MASTER_VOLUME * 1.1, now);
-  thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-  thump.connect(thumpGain);
-  thumpGain.connect(ctx.destination);
-  thump.start(now);
-  thump.stop(now + 0.21);
-
-  // 3) Ретро-«искра» урона
-  const blip = ctx.createOscillator();
-  const blipGain = ctx.createGain();
-  blip.type = 'square';
-  blip.frequency.setValueAtTime(520, now + 0.03);
-  blip.frequency.exponentialRampToValueAtTime(130, now + 0.16);
-  blipGain.gain.setValueAtTime(MASTER_VOLUME * 0.5, now + 0.03);
-  blipGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-  blip.connect(blipGain);
-  blipGain.connect(ctx.destination);
-  blip.start(now + 0.03);
-  blip.stop(now + 0.17);
+  for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  const noise = ctx.createBufferSource(); noise.buffer = noiseBuffer;
+  const nf = ctx.createBiquadFilter(); nf.type = 'bandpass';
+  nf.frequency.setValueAtTime(1800, now); nf.frequency.exponentialRampToValueAtTime(300, now + 0.14); nf.Q.value = 1.2;
+  const ng = ctx.createGain(); ng.gain.setValueAtTime(MASTER_VOLUME, now); ng.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+  noise.connect(nf); nf.connect(ng); ng.connect(ctx.destination); noise.start(now);
+  const thump = ctx.createOscillator(); const tg = ctx.createGain();
+  thump.type = 'triangle'; thump.frequency.setValueAtTime(220, now); thump.frequency.exponentialRampToValueAtTime(45, now + 0.18);
+  tg.gain.setValueAtTime(MASTER_VOLUME * 1.1, now); tg.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  thump.connect(tg); tg.connect(ctx.destination); thump.start(now); thump.stop(now + 0.21);
+  const blip = ctx.createOscillator(); const bg = ctx.createGain();
+  blip.type = 'square'; blip.frequency.setValueAtTime(520, now + 0.03); blip.frequency.exponentialRampToValueAtTime(130, now + 0.16);
+  bg.gain.setValueAtTime(MASTER_VOLUME * 0.5, now + 0.03); bg.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  blip.connect(bg); bg.connect(ctx.destination); blip.start(now + 0.03); blip.stop(now + 0.17);
 }
 
-// Звук лечения босса (неправильный ответ)
 function playBossHealSound() {
   if (soundMuted) return;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
+  const ctx = getAudioCtx(); if (!ctx) return;
   const now = ctx.currentTime;
-
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(140, now);
-  osc.frequency.exponentialRampToValueAtTime(460, now + 0.28);
-
-  const lfo = ctx.createOscillator();
-  const lfoGain = ctx.createGain();
-  lfo.frequency.value = 18;
-  lfoGain.gain.value = 25;
-  lfo.connect(lfoGain);
-  lfoGain.connect(osc.frequency);
-  lfo.start(now);
-  lfo.stop(now + 0.32);
-
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(500, now);
-  filter.frequency.exponentialRampToValueAtTime(1800, now + 0.28);
-
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(MASTER_VOLUME * 0.9, now + 0.06);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-
-  osc.connect(filter);
-  filter.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.33);
+  const osc = ctx.createOscillator(); const gain = ctx.createGain();
+  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(460, now + 0.28);
+  const lfo = ctx.createOscillator(); const lfoGain = ctx.createGain();
+  lfo.frequency.value = 18; lfoGain.gain.value = 25; lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+  lfo.start(now); lfo.stop(now + 0.32);
+  const filter = ctx.createBiquadFilter(); filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(500, now); filter.frequency.exponentialRampToValueAtTime(1800, now + 0.28);
+  gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(MASTER_VOLUME * 0.9, now + 0.06); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+  osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.33);
 }
 
-// Звук победы над боссом (HP = 0)
 function playVictorySound() {
   if (soundMuted) return;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
+  const ctx = getAudioCtx(); if (!ctx) return;
   const now = ctx.currentTime;
-
   const bufferSize = Math.floor(ctx.sampleRate * 0.45);
-  const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
-  }
-  const noise = ctx.createBufferSource();
-  noise.buffer = noiseBuffer;
-  const nFilter = ctx.createBiquadFilter();
-  nFilter.type = 'lowpass';
-  nFilter.frequency.setValueAtTime(1200, now);
-  nFilter.frequency.exponentialRampToValueAtTime(80, now + 0.45);
-  const nGain = ctx.createGain();
-  nGain.gain.setValueAtTime(MASTER_VOLUME, now);
-  nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-  noise.connect(nFilter); nFilter.connect(nGain); nGain.connect(ctx.destination);
-  noise.start(now);
-
-  // Короткая победная мелодия (C5 -> E5 -> G5 -> C6)
-  const notes = [523.25, 659.25, 783.99, 1046.50];
-  notes.forEach((freq, i) => {
+  const nb = ctx.createBuffer(1, bufferSize, ctx.sampleRate); const d = nb.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+  const noise = ctx.createBufferSource(); noise.buffer = nb;
+  const nf = ctx.createBiquadFilter(); nf.type = 'lowpass';
+  nf.frequency.setValueAtTime(1200, now); nf.frequency.exponentialRampToValueAtTime(80, now + 0.45);
+  const ng = ctx.createGain(); ng.gain.setValueAtTime(MASTER_VOLUME, now); ng.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+  noise.connect(nf); nf.connect(ng); ng.connect(ctx.destination); noise.start(now);
+  [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
     const t = now + 0.18 + i * 0.11;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(MASTER_VOLUME * 0.55, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + (i === notes.length - 1 ? 0.35 : 0.12));
-    osc.connect(g); g.connect(ctx.destination);
-    osc.start(t); osc.stop(t + (i === notes.length - 1 ? 0.36 : 0.13));
+    const osc = ctx.createOscillator(); const g = ctx.createGain();
+    osc.type = 'square'; osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(MASTER_VOLUME * 0.55, t); g.gain.exponentialRampToValueAtTime(0.001, t + (i === 3 ? 0.35 : 0.12));
+    osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + (i === 3 ? 0.36 : 0.13));
   });
 }
 
-// Короткий звук подключения игрока в лобби
 function playJoinSound() {
   if (soundMuted) return;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
+  const ctx = getAudioCtx(); if (!ctx) return;
   const now = ctx.currentTime;
   [660, 880].forEach((freq, i) => {
     const t = now + i * 0.08;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(MASTER_VOLUME * 0.4, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-    osc.connect(g); g.connect(ctx.destination);
-    osc.start(t); osc.stop(t + 0.1);
+    const osc = ctx.createOscillator(); const g = ctx.createGain();
+    osc.type = 'square'; osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(MASTER_VOLUME * 0.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.1);
   });
 }
 
-// Короткий отклик на телефоне ученика
 function playClientFeedbackSound(isCorrect) {
   if (soundMuted) return;
-  const ctx = getAudioCtx();
-  if (!ctx) return;
+  const ctx = getAudioCtx(); if (!ctx) return;
   const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
+  const osc = ctx.createOscillator(); const g = ctx.createGain();
   osc.type = isCorrect ? 'triangle' : 'sawtooth';
   osc.frequency.setValueAtTime(isCorrect ? 600 : 220, now);
   if (isCorrect) osc.frequency.exponentialRampToValueAtTime(900, now + 0.12);
   else osc.frequency.exponentialRampToValueAtTime(130, now + 0.18);
-  g.gain.setValueAtTime(MASTER_VOLUME * 0.7, now);
-  g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-  osc.connect(g); g.connect(ctx.destination);
-  osc.start(now); osc.stop(now + 0.21);
+  g.gain.setValueAtTime(MASTER_VOLUME * 0.7, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now + 0.21);
 }
+
 // ============================================================
 // 1. ПЕРСОНАЖИ
 // ============================================================
@@ -620,53 +547,181 @@ function drawAvatarPixels(ctx, s) {
 const DOT_COLORS = ["#3b82f6", "#a855f7", "#ef4444", "#10b981", "#f59e0b", "#ec4899"];
 
 // ============================================================
-// 2. ВОПРОСЫ
+// 2. ИГРЫ (темы). Вопросы можно переопределить через редактор.
 // ============================================================
-const QUESTIONS = [
-  // === 1–20: базовые вопросы ===
-  { q: "Сколько бит содержится в 1 байте?", options: ["4 бита", "8 бит", "16 бит", "1024 бита"], correct: 1, hint: "1 байт = 8 бит" },
-  { q: "Сколько байт в 1 Кбайте (килобайте)?", options: ["1000 байт", "512 байт", "1024 байта", "8192 байт"], correct: 2, hint: "1 Кбайт = 1024 байта" },
-  { q: "Сколько Кбайт в 1 Мбайте?", options: ["1024 Кбайта", "100 Кбайт", "2048 Кбайт", "512 Кбайт"], correct: 0, hint: "1 Мбайт = 1024 Кбайта" },
-  { q: "Сколько бит в 1 Кбайте?", options: ["1024 бита", "8192 бита", "512 бит", "2048 бит"], correct: 1, hint: "1024 × 8 = 8192 бита" },
-  { q: "Переведите 3 байта в биты:", options: ["16 бит", "24 бита", "32 бита", "12 бит"], correct: 1, hint: "3 × 8 = 24 бита" },
-  { q: "Переведите 2048 байт в Кбайты:", options: ["1 Кбайт", "2 Кбайта", "4 Кбайта", "1024 Кбайта"], correct: 1, hint: "2048 / 1024 = 2 Кбайта" },
-  { q: "Переведите 4096 бит в байты:", options: ["512 байт", "256 байт", "1024 байта", "128 байт"], correct: 0, hint: "4096 / 8 = 512 байт" },
-  { q: "Что больше: 1024 бита или 128 байт?", options: ["1024 бита", "128 байт", "Они равны", "Нельзя сравнить"], correct: 2, hint: "128 × 8 = 1024 бита — они равны!" },
-  { q: "Сколько байт в 0,5 Кбайта?", options: ["256 байт", "512 байт", "1024 байта", "128 байт"], correct: 1, hint: "1024 / 2 = 512 байт" },
-  { q: "8192 бита — это сколько Кбайт?", options: ["1 Кбайт", "2 Кбайта", "0,5 Кбайта", "8 Кбайт"], correct: 0, hint: "8192 / 8 = 1024 байта = 1 Кбайт" },
-  { q: "Текст 10 символов. Мощность алфавита 64. Объем в битах?", options: ["40 бит", "60 бит", "80 бит", "64 бита"], correct: 1, hint: "64 = 2^6 (6 бит) × 10 = 60 бит" },
-  { q: "Текст 16 символов, алфавит 256. Объем в байтах:", options: ["8 байт", "16 байт", "32 байта", "256 байт"], correct: 1, hint: "256 = 2^8 (1 байт) × 16 = 16 байт" },
-  { q: "Слово «ИНФОРМАТИКА» (10 символов, алфавит 32). Объем в битах?", options: ["30 бит", "50 бит", "100 бит", "320 бит"], correct: 1, hint: "32 = 2^5 (5 бит) × 10 = 50 бит" },
-  { q: "Сколько Мбайт в 1 Гбайте?", options: ["1000 Мбайт", "512 Мбайт", "1024 Мбайта", "2048 Мбайт"], correct: 2, hint: "1 Гбайт = 1024 Мбайта" },
-  { q: "Сколько байт в 2 Кбайтах?", options: ["512 байт", "1024 байта", "2048 байт", "4096 байт"], correct: 2, hint: "2 × 1024 = 2048 байт" },
-  { q: "Переведите 16 бит в байты:", options: ["1 байт", "2 байта", "4 байта", "16 байт"], correct: 1, hint: "16 / 8 = 2 байта" },
-  { q: "Что меньше: 1000 байт или 1 Кбайт?", options: ["1000 байт", "1 Кбайт", "Они равны", "Нельзя сравнить"], correct: 0, hint: "1 Кбайт = 1024 байта > 1000 байт" },
-  { q: "Текст 32 символа, вес 1 символа 8 бит. Объем в байтах?", options: ["16 байт", "32 байта", "64 байта", "256 байт"], correct: 1, hint: "8 бит = 1 байт; 32 × 1 = 32 байта" },
-  { q: "Алфавит содержит 8 символов. Сколько бит весит 1 символ?", options: ["2 бита", "3 бита", "4 бита", "8 бит"], correct: 1, hint: "8 = 2^3 → 3 бита" },
-  { q: "Сколько байт в сообщении из 8 символов, если алфавит 16?", options: ["2 байта", "4 байта", "8 байт", "16 байт"], correct: 1, hint: "16 = 2^4 (4 бита) × 8 = 32 бита = 4 байта" },
+const GAMES = {
+  files: {
+    id: 'files',
+    title: '🗂️ Хранитель Файлов',
+    subtitle: 'Файлы и файловая система • 7 класс',
+    topbarTitle: 'Файлы и файловая система • 7 класс',
+    bossName: 'Хранитель Файлов',
+    bossPhases: [
+      { threshold: 1.00, image: 'boss.png', filter: 'none', phrase: 'Я — Хранитель Файлов! Все пути и расширения перепутаны!' },
+      { threshold: 0.75, image: 'boss.png', filter: 'saturate(1.3) hue-rotate(-15deg) brightness(1.05)', phrase: 'Ты не разберёшься в этом хаосе!' },
+      { threshold: 0.50, image: 'boss.png', filter: 'saturate(1.7) hue-rotate(-40deg) brightness(0.95)', phrase: 'Аргх! Мои каталоги рассыпаются!' },
+      { threshold: 0.25, image: 'boss.png', filter: 'saturate(2.2) hue-rotate(-70deg) brightness(0.85) drop-shadow(0 0 22px #ef4444)', phrase: 'Я ещё вернусь… порядок не вечен!' }
+    ],
+    phrases: {
+      intro: 'Хаос в файлах — моя сила! Попробуйте навести порядок!',
+      waiting: ['Жду ответов…', 'Ну, кто смелый?', 'Ответьте, если сможете!', 'Ваши файлы в опасности!'],
+      hit: ['Ой!', 'Мои расширения!', 'Нееет!', 'Ты восстановил путь!', 'Файл на место!', 'Ай, мой каталог!'],
+      heal: ['Ха-ха!', 'Ещё больше беспорядка!', 'Так и надо!', 'Отличный файл-вирус!', 'Путь сломан!'],
+      victory: 'Ты… навёл порядок… но я ещё вернусь!',
+      defeat: 'Хаос победил! Файлы остались перепутаны!'
+    },
+    questions: [
+      { q: "Что такое файл?", options: ["Поименованная область на носителе", "Название программы", "Папка на рабочем столе", "Кнопка на клавиатуре"], correct: 0, hint: "Файл — поименованная область на носителе данных" },
+      { q: "Что указывает расширение файла?", options: ["Размер файла", "Тип содержимого файла", "Дату создания", "Имя пользователя"], correct: 1, hint: "Расширение (буквы после точки) указывает тип файла" },
+      { q: "Какой файл имеет расширение .txt?", options: ["Изображение", "Звук", "Текстовый файл", "Видео"], correct: 2, hint: "TXT = text" },
+      { q: "Какой файл имеет расширение .jpg?", options: ["Текстовый", "Изображение", "Звуковой", "Архив"], correct: 1, hint: "JPG — формат изображений" },
+      { q: "Какой файл имеет расширение .mp3?", options: ["Звуковой файл", "Программа", "Документ Word", "Графический файл"], correct: 0, hint: "MP3 — формат звуковых файлов" },
+      { q: "Какой файл имеет расширение .exe?", options: ["Документ", "Исполняемый файл (программа)", "Архив", "Ярлык"], correct: 1, hint: "EXE = executable" },
+      { q: "Какой файл имеет расширение .doc?", options: ["Документ Microsoft Word", "Изображение", "Архив", "Звук"], correct: 0, hint: "DOC/DOCX — документы Word" },
+      { q: "Какой файл имеет расширение .zip?", options: ["Видео", "Архив (сжатые файлы)", "Текстовый", "Звуковой"], correct: 1, hint: "ZIP — сжатый архив" },
+      { q: "Какой файл имеет расширение .html?", options: ["Веб-страница", "Программа", "Звук", "Документ Word"], correct: 0, hint: "HTML — гипертекстовая веб-страница" },
+      { q: "Какой файл имеет расширение .mp4?", options: ["Звук", "Видео", "Изображение", "Архив"], correct: 1, hint: "MP4 — формат видео" },
+      { q: "Что такое каталог (папка)?", options: ["Один файл", "Группа файлов и подкаталогов", "Программа", "Жёсткий диск"], correct: 1, hint: "Каталог — «папка» для группировки файлов" },
+      { q: "Как называется самый главный каталог диска?", options: ["Домашний", "Корневой", "Рабочий", "Временный"], correct: 1, hint: "Корневой каталог — начало дерева каталогов" },
+      { q: "Какой символ разделяет имена папок в пути Windows?", options: ["/", "\\\\", ".", "|"], correct: 1, hint: "В Windows используется обратная косая черта: \\" },
+      { q: "Полное имя файла включает…", options: ["Только имя", "Имя и расширение", "Имя, расширение и путь", "Только путь"], correct: 2, hint: "Полное имя = путь + имя + расширение" },
+      { q: "Что обозначает запись C:\\\\?", options: ["Папка C на диске D", "Корневой каталог диска C", "Файл с именем C", "Диск D"], correct: 1, hint: "C:\\ — корневой каталог диска C" },
+      { q: "Где находится файл: C:\\\\Уроки\\\\Информатика\\\\test.txt?", options: ["В папке Уроки", "В папке Информатика", "В корне диска C", "На рабочем столе"], correct: 1, hint: "Файл лежит в папке Информатика (внутри Уроки)" },
+      { q: "Где находится файл: D:\\\\Музыка\\\\Рок\\\\song.mp3?", options: ["В папке Музыка", "В папке Рок", "В корне диска D", "В папке song"], correct: 1, hint: "Файл в папке Рок (внутри Музыка)" },
+      { q: "Какое расширение у файла report.doc?", options: ["report", ".doc", "doc", ".report"], correct: 1, hint: "Расширение — часть после точки, включая точку: .doc" },
+      { q: "Какое имя у файла lesson.pptx?", options: ["lesson", "pptx", "lesson.pptx", ".pptx"], correct: 0, hint: "Имя = часть до точки: lesson" },
+      { q: "Что такое подкаталог?", options: ["Файл внутри файла", "Каталог, вложенный в другой каталог", "Корневой каталог", "Имя диска"], correct: 1, hint: "Подкаталог — папка внутри папки" },
+      { q: "Что происходит при копировании файла?", options: ["Оригинал удаляется", "Создаётся копия, оригинал остаётся", "Файл переименовывается", "Файл сжимается"], correct: 1, hint: "При копировании появляется копия, оригинал остаётся" },
+      { q: "Что происходит при перемещении файла?", options: ["Файл копируется", "Файл исчезает с прежнего места", "Файл переименовывается", "Файл удаляется безвозвратно"], correct: 1, hint: "Перемещение = копирование + удаление с прежнего места" },
+      { q: "При удалении файла в корзину его можно…", options: ["Восстановить", "Только переименовать", "Увеличить в размере", "Сжать"], correct: 0, hint: "Из корзины файл можно восстановить" },
+      { q: "Что происходит при переименовании файла?", options: ["Изменяется содержимое", "Изменяется только имя", "Файл удаляется", "Файл копируется"], correct: 1, hint: "Переименование меняет только имя" },
+      { q: "Что произойдёт, если скопировать файл в ту же папку?", options: ["Ничего", "Появится копия с другим именем", "Файл удалится", "Изменится расширение"], correct: 1, hint: "Копия получит имя вида «файл — копия»" },
+      { q: "Что произойдёт при удалении ярлыка с рабочего стола?", options: ["Программа удалится", "Удалится только ярлык, программа останется", "Изменится имя программы", "Диск отформатируется"], correct: 1, hint: "Ярлык — это ссылка, а не сам файл" },
+      { q: "Что такое ярлык?", options: ["Копия файла", "Ссылка (указатель) на файл", "Архив", "Вирус"], correct: 1, hint: "Ярлык — это ссылка на объект" },
+      { q: "Что такое дерево каталогов?", options: ["Список программ", "Иерархическая структура папок", "Список файлов", "Список дисков"], correct: 1, hint: "Дерево каталогов — иерархическая структура" },
+      { q: "Что такое файловая система?", options: ["Программа для игр", "Способ организации файлов и папок на носителе", "Тип монитора", "Вид клавиатуры"], correct: 1, hint: "Файловая система — способ организации данных на диске" },
+      { q: "Логическое имя диска — это…", options: ["A:, C:, D:", "file, folder", "txt, doc", "yes, no"], correct: 0, hint: "В Windows диски имеют имена: C:, D:, E: и т. д." },
+      { q: "Что произойдёт, если переименовать song.txt в song.doc?", options: ["Содержимое станет Word", "Изменится только расширение", "Файл удалится", "Файл сожмётся"], correct: 1, hint: "Переименование меняет расширение, содержимое остаётся тем же" },
+      { q: "Какое расширение ЛИШНЕЕ: .txt, .doc, .jpg, .pdf?", options: [".txt", ".doc", ".jpg", ".pdf"], correct: 2, hint: ".jpg — изображение, остальные — текстовые документы" },
+      { q: "Зачем файлу расширение?", options: ["Для красоты", "Чтобы система знала, какой программой открыть", "Чтобы файл был больше", "Чтобы файл был защищён"], correct: 1, hint: "Расширение говорит системе о типе файла" },
+      { q: "Какое имя файла НЕдопустимо в Windows?", options: ["Doklad.txt", "Урок_1.doc", "Test:1.txt", "photo.jpg"], correct: 2, hint: "Символ : запрещён в имени файла в Windows" },
+      { q: "Какой файл имеет расширение .bmp?", options: ["Растровое изображение", "Звук", "Видео", "Документ"], correct: 0, hint: "BMP — растровое изображение" },
+      { q: "Какой файл имеет расширение .pdf?", options: ["Документ PDF", "Программа", "Архив", "Звук"], correct: 0, hint: "PDF — формат электронных документов" },
+      { q: "Что такое форматирование диска?", options: ["Удаление данных и разметка диска", "Переименование диска", "Создание папки", "Копирование файлов"], correct: 0, hint: "Форматирование стирает данные и создаёт файловую систему" },
+      { q: "Куда попадают удалённые файлы в Windows?", options: ["В Корзину", "В папку Temp", "На рабочий стол", "В архив"], correct: 0, hint: "По умолчанию файлы попадают в Корзину" },
+      { q: "Что произойдёт при Shift + Delete?", options: ["Файл попадёт в корзину", "Файл удалится безвозвратно", "Файл скопируется", "Файл переименуется"], correct: 1, hint: "Shift + Delete удаляет файл без корзины" },
+      { q: "Что такое путь к файлу?", options: ["Имя файла с расширением", "Последовательность каталогов от корня к файлу", "Размер файла", "Дата изменения файла"], correct: 1, hint: "Путь — это «маршрут» от корневого каталога к файлу" }
+    ]
+  },
 
-  // === 21–40: новые вопросы ===
-  { q: "Сколько байт в 1/4 Кбайта?", options: ["128 байт", "256 байт", "512 байт", "1024 байта"], correct: 1, hint: "1024 / 4 = 256 байт" },
-  { q: "Переведите 2 байта в биты:", options: ["8 бит", "16 бит", "24 бита", "32 бита"], correct: 1, hint: "2 × 8 = 16 бит" },
-  { q: "Сколько Гбайт в 1 Тбайте (терабайте)?", options: ["1000 Гбайт", "512 Гбайт", "1024 Гбайта", "2048 Гбайт"], correct: 2, hint: "1 Тбайт = 1024 Гбайта" },
-  { q: "Переведите 1536 байт в Кбайты:", options: ["1 Кбайт", "1,5 Кбайта", "2 Кбайта", "15 Кбайт"], correct: 1, hint: "1536 / 1024 = 1,5 Кбайта" },
-  { q: "Переведите 512 бит в байты:", options: ["32 байта", "64 байта", "128 байт", "512 байт"], correct: 1, hint: "512 / 8 = 64 байта" },
-  { q: "Алфавит содержит 16 символов. Сколько бит весит 1 символ?", options: ["2 бита", "3 бита", "4 бита", "8 бит"], correct: 2, hint: "16 = 2^4 → 4 бита" },
-  { q: "Алфавит содержит 64 символа. Сколько бит весит 1 символ?", options: ["5 бит", "6 бит", "7 бит", "8 бит"], correct: 1, hint: "64 = 2^6 → 6 бит" },
-  { q: "Алфавит содержит 256 символов. Сколько байт весит 1 символ?", options: ["1 байт", "2 байта", "8 байт", "256 байт"], correct: 0, hint: "256 = 2^8 → 8 бит = 1 байт" },
-  { q: "Текст 20 символов, алфавит 32. Объем в битах?", options: ["50 бит", "80 бит", "100 бит", "160 бит"], correct: 2, hint: "32 = 2^5 (5 бит) × 20 = 100 бит" },
-  { q: "Текст 40 символов, алфавит 64. Объем в байтах?", options: ["24 байта", "30 байт", "40 байт", "60 байт"], correct: 1, hint: "64 = 2^6 (6 бит) × 40 = 240 бит = 30 байт" },
-  { q: "Сколько Кбайт в 0,5 Мбайта?", options: ["256 Кбайт", "512 Кбайт", "1024 Кбайта", "2048 Кбайт"], correct: 1, hint: "1024 / 2 = 512 Кбайт" },
-  { q: "Сколько бит в 1/8 Кбайта?", options: ["128 бит", "512 бит", "1024 бита", "8192 бита"], correct: 2, hint: "1024 / 8 = 128 байт; 128 × 8 = 1024 бита" },
-  { q: "Что больше: 1 Мбайт или 1000 Кбайт?", options: ["1 Мбайт", "1000 Кбайт", "Они равны", "Нельзя сравнить"], correct: 0, hint: "1 Мбайт = 1024 Кбайта > 1000 Кбайт" },
-  { q: "Файл имеет размер 2048 Кбайт. Сколько это Мбайт?", options: ["1 Мбайт", "2 Мбайта", "4 Мбайта", "1024 Мбайта"], correct: 1, hint: "2048 / 1024 = 2 Мбайта" },
-  { q: "Фотография занимает 3 Мбайта. Сколько это Кбайт?", options: ["3000 Кбайт", "1024 Кбайта", "2048 Кбайт", "3072 Кбайта"], correct: 3, hint: "3 × 1024 = 3072 Кбайта" },
-  { q: "Алфавит содержит 4 символа. Сколько бит весит 1 символ?", options: ["1 бит", "2 бита", "3 бита", "4 бита"], correct: 1, hint: "4 = 2^2 → 2 бита" },
-  { q: "Сообщение 8 символов, каждый весит 5 бит. Объем в битах?", options: ["13 бит", "32 бита", "40 бит", "64 бита"], correct: 2, hint: "8 × 5 = 40 бит" },
-  { q: "Сообщение 16 символов, каждый весит 4 бита. Объем в байтах?", options: ["4 байта", "8 байт", "16 байт", "64 байта"], correct: 1, hint: "16 × 4 = 64 бита = 8 байт" },
-  { q: "Сколько байт в 1 Гбайте?", options: ["1024 байта", "1 048 576 байт", "2048 байт", "8192 байта"], correct: 1, hint: "1024 × 1024 = 1 048 576 байт" },
-  { q: "Переведите 1024 бита в байты:", options: ["64 байта", "128 байт", "256 байт", "1024 байта"], correct: 1, hint: "1024 / 8 = 128 байт" }
-];
+  binary: {
+    id: 'binary',
+    title: '🐉 Бинарный Дракон',
+    subtitle: 'Единицы измерения информации • 7 класс',
+    topbarTitle: 'Единицы измерения информации • 7 класс',
+    bossName: 'Бинарный Дракон',
+    bossPhases: [
+      { threshold: 1.00, image: 'boss.png', filter: 'none', phrase: 'Я дышу нулями и единицами! Осмелишься ли ты?' },
+      { threshold: 0.75, image: 'boss.png', filter: 'saturate(1.2) hue-rotate(60deg) brightness(1.05)', phrase: 'Твои биты тают!' },
+      { threshold: 0.50, image: 'boss.png', filter: 'saturate(1.6) hue-rotate(140deg) brightness(0.95)', phrase: 'Мои степени двойки! Аргх!' },
+      { threshold: 0.25, image: 'boss.png', filter: 'saturate(2) hue-rotate(220deg) brightness(0.85) drop-shadow(0 0 22px #22c55e)', phrase: 'Я рассыпаюсь на биты…' }
+    ],
+    phrases: {
+      intro: 'Переведи байты в биты — и я пощажу тебя!',
+      waiting: ['Считай, считай…', 'Биты не ждут!', 'Байты, биты, килобайты…', 'Ну что, посчитал?'],
+      hit: ['Ой, мой бит!', 'Нееет, моя степень!', 'Ты перевёл?!', 'Мои байты рассыпаются!', 'Аргх, 1024!'],
+      heal: ['Ха! Ты ошибся!', 'Ещё больше бит!', 'Ты запутался в единицах!', 'Килобайты — это 1024!'],
+      victory: 'Ты… выучил единицы… но я ещё вернусь!',
+      defeat: 'Байты победили! Ты так и не выучил степени двойки!'
+    },
+    questions: [
+      { q: "Сколько бит содержится в 1 байте?", options: ["4 бита", "8 бит", "16 бит", "1024 бита"], correct: 1, hint: "1 байт = 8 бит" },
+      { q: "Сколько байт в 1 Кбайте?", options: ["1000 байт", "512 байт", "1024 байта", "8192 байт"], correct: 2, hint: "1 Кбайт = 1024 байта" },
+      { q: "Сколько Кбайт в 1 Мбайте?", options: ["1024 Кбайта", "100 Кбайт", "2048 Кбайт", "512 Кбайт"], correct: 0, hint: "1 Мбайт = 1024 Кбайта" },
+      { q: "Сколько бит в 1 Кбайте?", options: ["1024 бита", "8192 бита", "512 бит", "2048 бит"], correct: 1, hint: "1024 × 8 = 8192 бита" },
+      { q: "Переведите 3 байта в биты:", options: ["16 бит", "24 бита", "32 бита", "12 бит"], correct: 1, hint: "3 × 8 = 24 бита" },
+      { q: "Переведите 2048 байт в Кбайты:", options: ["1 Кбайт", "2 Кбайта", "4 Кбайта", "1024 Кбайта"], correct: 1, hint: "2048 / 1024 = 2 Кбайта" },
+      { q: "Переведите 4096 бит в байты:", options: ["512 байт", "256 байт", "1024 байта", "128 байт"], correct: 0, hint: "4096 / 8 = 512 байт" },
+      { q: "Что больше: 1024 бита или 128 байт?", options: ["1024 бита", "128 байт", "Они равны", "Нельзя сравнить"], correct: 2, hint: "128 × 8 = 1024 бита — равны!" },
+      { q: "Сколько байт в 0,5 Кбайта?", options: ["256 байт", "512 байт", "1024 байта", "128 байт"], correct: 1, hint: "1024 / 2 = 512 байт" },
+      { q: "8192 бита — это сколько Кбайт?", options: ["1 Кбайт", "2 Кбайта", "0,5 Кбайта", "8 Кбайт"], correct: 0, hint: "8192 / 8 = 1024 байта = 1 Кбайт" },
+      { q: "Текст 10 символов. Мощность алфавита 64. Объём в битах?", options: ["40 бит", "60 бит", "80 бит", "64 бита"], correct: 1, hint: "64 = 2^6 (6 бит) × 10 = 60 бит" },
+      { q: "Текст 16 символов, алфавит 256. Объём в байтах:", options: ["8 байт", "16 байт", "32 байта", "256 байт"], correct: 1, hint: "256 = 2^8 (1 байт) × 16 = 16 байт" },
+      { q: "Слово «ИНФОРМАТИКА» (10 символов), алфавит 32. Объём в битах?", options: ["30 бит", "50 бит", "100 бит", "320 бит"], correct: 1, hint: "32 = 2^5 (5 бит) × 10 = 50 бит" },
+      { q: "Сколько Мбайт в 1 Гбайте?", options: ["1000 Мбайт", "512 Мбайт", "1024 Мбайта", "2048 Мбайт"], correct: 2, hint: "1 Гбайт = 1024 Мбайта" },
+      { q: "Сколько байт в 2 Кбайтах?", options: ["512 байт", "1024 байта", "2048 байт", "4096 байт"], correct: 2, hint: "2 × 1024 = 2048 байт" },
+      { q: "Переведите 16 бит в байты:", options: ["1 байт", "2 байта", "4 байта", "16 байт"], correct: 1, hint: "16 / 8 = 2 байта" },
+      { q: "Что меньше: 1000 байт или 1 Кбайт?", options: ["1000 байт", "1 Кбайт", "Они равны", "Нельзя сравнить"], correct: 0, hint: "1 Кбайт = 1024 байта > 1000 байт" },
+      { q: "Текст 32 символа, вес 1 символа 8 бит. Объём в байтах?", options: ["16 байт", "32 байта", "64 байта", "256 байт"], correct: 1, hint: "8 бит = 1 байт; 32 × 1 = 32 байта" },
+      { q: "Алфавит содержит 8 символов. Сколько бит весит 1 символ?", options: ["2 бита", "3 бита", "4 бита", "8 бит"], correct: 1, hint: "8 = 2^3 → 3 бита" },
+      { q: "Сколько байт в сообщении из 8 символов, если алфавит 16?", options: ["2 байта", "4 байта", "8 байт", "16 байт"], correct: 1, hint: "16 = 2^4 (4 бита) × 8 = 32 бита = 4 байта" },
+      { q: "Сколько байт в 1/4 Кбайта?", options: ["128 байт", "256 байт", "512 байт", "1024 байта"], correct: 1, hint: "1024 / 4 = 256 байт" },
+      { q: "Переведите 2 байта в биты:", options: ["8 бит", "16 бит", "24 бита", "32 бита"], correct: 1, hint: "2 × 8 = 16 бит" },
+      { q: "Сколько Гбайт в 1 Тбайте?", options: ["1000 Гбайт", "512 Гбайт", "1024 Гбайта", "2048 Гбайт"], correct: 2, hint: "1 Тбайт = 1024 Гбайта" },
+      { q: "Переведите 1536 байт в Кбайты:", options: ["1 Кбайт", "1,5 Кбайта", "2 Кбайта", "15 Кбайт"], correct: 1, hint: "1536 / 1024 = 1,5 Кбайта" },
+      { q: "Переведите 512 бит в байты:", options: ["32 байта", "64 байта", "128 байт", "512 байт"], correct: 1, hint: "512 / 8 = 64 байта" },
+      { q: "Алфавит содержит 16 символов. Сколько бит весит 1 символ?", options: ["2 бита", "3 бита", "4 бита", "8 бит"], correct: 2, hint: "16 = 2^4 → 4 бита" },
+      { q: "Алфавит содержит 64 символа. Сколько бит весит 1 символ?", options: ["5 бит", "6 бит", "7 бит", "8 бит"], correct: 1, hint: "64 = 2^6 → 6 бит" },
+      { q: "Алфавит содержит 256 символов. Сколько байт весит 1 символ?", options: ["1 байт", "2 байта", "8 байт", "256 байт"], correct: 0, hint: "256 = 2^8 → 8 бит = 1 байт" },
+      { q: "Текст 20 символов, алфавит 32. Объём в битах?", options: ["50 бит", "80 бит", "100 бит", "160 бит"], correct: 2, hint: "32 = 2^5 (5 бит) × 20 = 100 бит" },
+      { q: "Текст 40 символов, алфавит 64. Объём в байтах?", options: ["24 байта", "30 байт", "40 байт", "60 байт"], correct: 1, hint: "64 = 2^6 (6 бит) × 40 = 240 бит = 30 байт" },
+      { q: "Сколько Кбайт в 0,5 Мбайта?", options: ["256 Кбайт", "512 Кбайт", "1024 Кбайта", "2048 Кбайт"], correct: 1, hint: "1024 / 2 = 512 Кбайт" },
+      { q: "Сколько бит в 1/8 Кбайта?", options: ["128 бит", "512 бит", "1024 бита", "8192 бита"], correct: 2, hint: "1024 / 8 = 128 байт; 128 × 8 = 1024 бита" },
+      { q: "Что больше: 1 Мбайт или 1000 Кбайт?", options: ["1 Мбайт", "1000 Кбайт", "Они равны", "Нельзя сравнить"], correct: 0, hint: "1 Мбайт = 1024 Кбайта > 1000 Кбайт" },
+      { q: "Файл 2048 Кбайт. Сколько это Мбайт?", options: ["1 Мбайт", "2 Мбайта", "4 Мбайта", "1024 Мбайта"], correct: 1, hint: "2048 / 1024 = 2 Мбайта" },
+      { q: "Фотография 3 Мбайта. Сколько это Кбайт?", options: ["3000 Кбайт", "1024 Кбайта", "2048 Кбайт", "3072 Кбайта"], correct: 3, hint: "3 × 1024 = 3072 Кбайта" },
+      { q: "Алфавит содержит 4 символа. Сколько бит весит 1 символ?", options: ["1 бит", "2 бита", "3 бита", "4 бита"], correct: 1, hint: "4 = 2^2 → 2 бита" },
+      { q: "Сообщение 8 символов, каждый 5 бит. Объём в битах?", options: ["13 бит", "32 бита", "40 бит", "64 бита"], correct: 2, hint: "8 × 5 = 40 бит" },
+      { q: "Сообщение 16 символов, каждый 4 бита. Объём в байтах?", options: ["4 байта", "8 байт", "16 байт", "64 байта"], correct: 1, hint: "16 × 4 = 64 бита = 8 байт" },
+      { q: "Сколько байт в 1 Гбайте?", options: ["1024 байта", "1 048 576 байт", "2048 байт", "8192 байта"], correct: 1, hint: "1024 × 1024 = 1 048 576 байт" },
+      { q: "Переведите 1024 бита в байты:", options: ["64 байта", "128 байт", "256 байт", "1024 байта"], correct: 1, hint: "1024 / 8 = 128 байт" }
+    ]
+  },
+
+  security: {
+    id: 'security',
+    title: '🛡️ Антивирус против Червя',
+    subtitle: 'Безопасность в интернете • 7 класс',
+    topbarTitle: 'Безопасность в интернете • 7 класс',
+    bossName: 'Вирус Червь-Пожиратель',
+    bossPhases: [
+      { threshold: 1.00, image: 'boss.png', filter: 'none', phrase: 'Я Червь-Пожиратель! Сейчас съем твои файлы!' },
+      { threshold: 0.75, image: 'boss.png', filter: 'saturate(1.3) hue-rotate(340deg) brightness(1.05)', phrase: 'Твои пароли — мои!' },
+      { threshold: 0.50, image: 'boss.png', filter: 'saturate(1.7) hue-rotate(300deg) brightness(0.95)', phrase: 'Аргх! Антивирус обновляется!' },
+      { threshold: 0.25, image: 'boss.png', filter: 'saturate(2.2) hue-rotate(260deg) brightness(0.85) drop-shadow(0 0 22px #dc2626)', phrase: 'Я… размножаюсь… но ты…' }
+    ],
+    phrases: {
+      intro: 'Никакие правила безопасности тебя не спасут!',
+      waiting: ['Скучно!', 'Ну, отвечай!', 'Твои данные в опасности!', 'Я жду!'],
+      hit: ['Ой!', 'Антивирус?!', 'Нееет, мои базы!', 'Ты меня нашёл!', 'Аргх, карантин!'],
+      heal: ['Ха-ха, ты кликнул по ссылке!', 'Ещё один пароль утёк!', 'Вирус размножается!', 'Ты не проверил!'],
+      victory: 'Ты… обновил антивирус… но я ещё вернусь через фишинг!',
+      defeat: 'Я победил! Твои данные съедены!'
+    },
+    questions: [
+      { q: "Что такое вирус (в информатике)?", options: ["Полезная программа", "Вредоносная программа", "Тип файла", "Вид монитора"], correct: 1, hint: "Вирус — вредоносная программа" },
+      { q: "Что такое червь?", options: ["Программа, распространяющаяся по сети сама", "Полезная утилита", "Антивирус", "Браузер"], correct: 0, hint: "Червь распространяется по сети самостоятельно" },
+      { q: "Что такое троян?", options: ["Программа, маскирующаяся под полезную", "Хороший антивирус", "Тип файла", "Вид монитора"], correct: 0, hint: "Троян маскируется под полезную программу" },
+      { q: "Что НЕ является признаком вируса?", options: ["Самопроизвольное открытие окон", "Замедление компьютера", "Ускорение работы", "Появление неизвестных файлов"], correct: 2, hint: "Вирус обычно замедляет систему, а не ускоряет" },
+      { q: "Что нужно делать при получении письма с вложением .exe от незнакомца?", options: ["Открыть", "Не открывать, сообщить взрослым", "Переслать другу", "Удалить письмо"], correct: 1, hint: "Вложения .exe от незнакомцев опасны" },
+      { q: "Что такое фишинг?", options: ["Рыбалка", "Вид мошенничества в интернете", "Антивирус", "Браузер"], correct: 1, hint: "Фишинг — выманивание данных через поддельные сайты" },
+      { q: "Что означает HTTPS в адресе сайта?", options: ["Сайт быстрый", "Соединение защищено (шифрование)", "Сайт официальный", "Сайт платный"], correct: 1, hint: "HTTPS — защищённое соединение" },
+      { q: "Какой пароль самый надёжный?", options: ["123456", "qwerty", "Дата рождения", "Длинный набор букв, цифр и символов"], correct: 3, hint: "Надёжный пароль — длинный и разнообразный" },
+      { q: "Что такое резервная копия (бэкап)?", options: ["Копия файлов на случай потери", "Антивирус", "Тип вируса", "Вид монитора"], correct: 0, hint: "Бэкап — копия данных для восстановления" },
+      { q: "Где безопасно хранить пароли?", options: ["В блокноте на рабочем столе", "В менеджере паролей", "В сообщении другу", "На стикере на мониторе"], correct: 1, hint: "Менеджер паролей — надёжное хранилище" },
+      { q: "Что делать, если пришло письмо с просьбой срочно перевести деньги?", options: ["Срочно перевести", "Перепроверить у отправителя, не отвечать на письмо", "Ответить с паролем", "Перезвонить по номеру из письма"], correct: 1, hint: "Перепроверяй у отправителя по другому каналу связи" },
+      { q: "Что такое спам?", options: ["Массовые нежелательные рассылки", "Антивирус", "Вид вируса", "Хорошее письмо"], correct: 0, hint: "Спам — массовая нежелательная рассылка" },
+      { q: "Что делать с неизвестной ссылкой в сообщении?", options: ["Обязательно кликнуть", "Не кликать, проверить у отправителя", "Переслать друзьям", "Сохранить на рабочий стол"], correct: 1, hint: "Не кликайте по ссылкам от незнакомцев" },
+      { q: "Что нужно делать регулярно для безопасности?", options: ["Обновлять антивирус и ОС", "Удалять всё", "Выключать компьютер", "Менять монитор"], correct: 0, hint: "Обновления закрывают уязвимости" },
+      { q: "Что такое персональные данные?", options: ["Имя, адрес, телефон", "Погода", "Название книги", "Марка машины"], correct: 0, hint: "Персональные данные — сведения о человеке" },
+      { q: "Можно ли сообщать свой пароль даже другу?", options: ["Да", "Нет", "Иногда", "Только по телефону"], correct: 1, hint: "Пароль — только твой, никому не сообщай" },
+      { q: "Что такое двухфакторная аутентификация?", options: ["Вход по паролю и коду", "Два пароля", "Два компьютера", "Два антивируса"], correct: 0, hint: "2FA — пароль + код из СМС/приложения" },
+      { q: "Что делать, если компьютер заражён?", options: ["Отключить интернет, запустить антивирус", "Кликать по рекламе", "Удалить систему", "Ничего"], correct: 0, hint: "Отключить сеть и запустить проверку" },
+      { q: "Какой сайт можно считать безопасным?", options: ["С HTTPS и замком", "С ошибками", "С рекламой", "Без замка"], correct: 0, hint: "Замок в адресной строке = HTTPS" },
+      { q: "Что такое программа-шпион (spyware)?", options: ["Следит за пользователем", "Помогает печатать", "Рисует картинки", "Играет музыку"], correct: 0, hint: "Spyware — следит и собирает данные" }
+    ]
+  }
+};
 
 // ============================================================
 // 3. ПАРАМЕТРЫ URL
@@ -693,7 +748,6 @@ function genId() { return 'p_' + Math.random().toString(36).slice(2, 10); }
 function genMid() { return 'm_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
 function isShareableUrl(url) { return url && !/^(blob:|about:|data:|javascript:)/i.test(url); }
 
-// Несколько MQTT-брокеров WSS (подключаемся ко всем одновременно!)
 const MQTT_BROKERS = [
   { url: 'wss://broker.emqx.io:8084/mqtt', label: 'EMQX' },
   { url: 'wss://broker.hivemq.com:8884/mqtt', label: 'HiveMQ' },
@@ -717,7 +771,15 @@ let roundNumber = 0;
 let currentRound = null;
 let questionQueue = [];
 
-let mqttClients = []; // активные подключения
+// НОВОЕ: игра, фаза босса, таймер
+let gameConfig = GAMES.files;      // активная игра (тема)
+let currentGameId = 'files';
+let currentBossPhase = 0;
+let timerSeconds = 25;             // 0 = без таймера
+let timerRemaining = 0;
+let answerTimerId = null;
+
+let mqttClients = [];
 let ntfySource = null;
 let bc = null;
 
@@ -731,6 +793,8 @@ let lastLobby = null;
 let clientNetInitialized = false;
 let joinRetryTimer = null;
 let pingTimer = null;
+let clientTimerId = null;
+let clientTimerRemaining = 0;
 
 const seenMsgIds = new Set();
 function deliverDedup(msg) {
@@ -746,8 +810,34 @@ function deliverDedup(msg) {
   routeIncoming(msg);
 }
 
+function rnd(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
 // ============================================================
-// 5. ПИКСЕЛЬ-АРТ
+// 5. КОНФИГ ИГРЫ / ВОПРОСЫ / localStorage
+// ============================================================
+function questionsStorageKey(gameId) { return 'ib7_questions_v2_' + gameId; }
+
+function getQuestionsForGame(gameId) {
+  try {
+    const raw = localStorage.getItem(questionsStorageKey(gameId));
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length > 0) return arr;
+    }
+  } catch (e) {}
+  return GAMES[gameId].questions.slice();
+}
+
+function saveQuestionsForGame(gameId, questions) {
+  localStorage.setItem(questionsStorageKey(gameId), JSON.stringify(questions));
+}
+
+function resetQuestionsForGame(gameId) {
+  localStorage.removeItem(questionsStorageKey(gameId));
+}
+
+// ============================================================
+// 6. ПИКСЕЛЬ-АРТ (фон)
 // ============================================================
 const bgCanvas = document.getElementById('bgCanvas');
 function drawBackground() {
@@ -791,38 +881,12 @@ function drawBackground() {
   ctx.fillStyle = '#22c55e'; ctx.fillRect(8, 16, 26, 12);
 }
 
-const bossCanvas = document.getElementById('bossCanvas');
-function drawBoss() {
-  if (!bossCanvas) return;
-  const ctx = bossCanvas.getContext('2d');
-  ctx.clearRect(0, 0, 42, 54);
-  ctx.fillStyle = '#fef08a'; ctx.fillRect(15, 2, 12, 10);
-  ctx.fillStyle = '#dc2626'; ctx.fillRect(13, 1, 4, 4); ctx.fillRect(25, 1, 4, 4);
-  ctx.fillStyle = '#fff'; ctx.fillRect(17, 4, 8, 6);
-  ctx.fillStyle = '#1e293b'; ctx.fillRect(20, 5, 2, 3); ctx.fillRect(21, 7, 3, 1);
-  ctx.fillStyle = '#f1f5f9'; ctx.fillRect(13,11,16,12); ctx.fillRect(9,15,6,14); ctx.fillRect(27,15,6,14);
-  ctx.fillStyle = '#fed7aa'; ctx.fillRect(14,15,14,10);
-  ctx.fillStyle = '#dc2626'; ctx.fillRect(16,18,3,2); ctx.fillRect(23,18,3,2);
-  ctx.fillStyle = '#7f1d1d'; ctx.fillRect(18,22,6,2);
-  ctx.fillStyle = '#4c1d95'; ctx.fillRect(10,26,22,20);
-  ctx.fillStyle = '#7c3aed'; ctx.fillRect(14,28,14,16);
-  ctx.fillStyle = '#dc2626'; ctx.fillRect(6,26,6,22); ctx.fillRect(30,26,6,22);
-  ctx.fillStyle = '#f59e0b'; ctx.fillRect(13,37,16,3);
-  ctx.fillStyle = '#fff'; ctx.fillRect(19,36,5,5);
-  ctx.fillStyle = '#b91c1c'; ctx.fillRect(4,20,3,30);
-  ctx.fillStyle = '#facc15'; ctx.fillRect(3,17,5,4);
-  ctx.fillStyle = '#15803d'; ctx.fillRect(31,29,8,11);
-  ctx.fillStyle = '#fef08a'; ctx.fillRect(33,31,5,7);
-}
-
 // ============================================================
-// 6. СЕТЬ: MQTT-МЕШ + NTFY.SH (HTTPS 443) + BROADCASTCHANNEL
+// 7. СЕТЬ
 // ============================================================
-function topicHost(code) { return 'info7_7klass_v7_' + code + '/toHost'; }
-function topicClients(code) { return 'info7_7klass_v7_' + code + '/toClients'; }
-function ntfyTopic(role, code) {
-  return 'info7_7klass_v7_' + code + (role === 'host' ? '_toHost' : '_toClients');
-}
+function topicHost(code) { return 'info7_v2_' + code + '/toHost'; }
+function topicClients(code) { return 'info7_v2_' + code + '/toClients'; }
+function ntfyTopic(role, code) { return 'info7_v2_' + code + (role === 'host' ? '_toHost' : '_toClients'); }
 
 let currentRole = 'host';
 let currentCode = '';
@@ -830,18 +894,10 @@ let currentCode = '';
 function updateNetBadge() {
   const connectedCount = mqttClients.filter(c => c.connected).length;
   const ntfyOk = !!ntfySource && ntfySource.readyState === 1;
-  let text = '';
-  let cls = '';
-  if (connectedCount > 0) {
-    text = `онлайн ✓ (${connectedCount} серв.)`;
-    cls = 'ok';
-  } else if (ntfyOk) {
-    text = 'онлайн ✓ (HTTPS-канал)';
-    cls = 'ok';
-  } else {
-    text = 'подключение…';
-    cls = 'warn';
-  }
+  let text = '', cls = '';
+  if (connectedCount > 0) { text = `онлайн ✓ (${connectedCount} серв.)`; cls = 'ok'; }
+  else if (ntfyOk) { text = 'онлайн ✓ (HTTPS-канал)'; cls = 'ok'; }
+  else { text = 'подключение…'; cls = 'warn'; }
   const hb = document.getElementById('hostNetBadge');
   if (hb) { hb.textContent = text; hb.className = 'badge ' + cls; }
   ['clientNetBadge', 'clientNetBadge2', 'clientNetBadge3'].forEach(id => {
@@ -855,38 +911,27 @@ function initNetwork(role, code, onMessage) {
   currentCode = code;
   window._netOnMessage = onMessage;
 
-  // 1) BroadcastChannel (локально в том же браузере)
   if (typeof BroadcastChannel !== 'undefined') {
     if (bc) { try { bc.close(); } catch (e) {} }
-    bc = new BroadcastChannel('ib7_mqtt_v7_' + code);
+    bc = new BroadcastChannel('ib7_v2_' + code);
     bc.onmessage = e => deliverDedup(e.data);
   }
 
-  // 2) MQTT — подключаемся КО ВСЕМ брокерам одновременно
   if (typeof mqtt !== 'undefined') {
     mqttClients.forEach(c => { try { c.end(true); } catch (e) {} });
     mqttClients = [];
-
     const subTopic = role === 'host' ? topicHost(code) : topicClients(code);
-
     MQTT_BROKERS.forEach(br => {
       try {
         const opts = Object.assign({
           clientId: 'ib7_' + role + '_' + Math.random().toString(16).slice(2, 10),
-          clean: true,
-          connectTimeout: 7000,
-          reconnectPeriod: 8000
+          clean: true, connectTimeout: 7000, reconnectPeriod: 8000
         }, br.opts || {});
-
         const client = mqtt.connect(br.url, opts);
         mqttClients.push(client);
-
-        let subDone = false;
         client.on('connect', () => {
           updateNetBadge();
           client.subscribe(subTopic, { qos: 0 }, () => {
-            subDone = true;
-            // при подключении сразу напоминаем о себе
             if (role === 'client' && clientJoined && myId) {
               publishMsg({ type: 'JOIN', id: myId, name: myName, styleId: myStyleId });
               if (!hostConfirmed) publishMsg({ type: 'PING', id: myId });
@@ -895,11 +940,9 @@ function initNetwork(role, code, onMessage) {
             }
           });
         });
-
         client.on('message', (t, payload) => {
           try { deliverDedup(JSON.parse(payload.toString())); } catch (e) {}
         });
-
         client.on('close', updateNetBadge);
         client.on('offline', updateNetBadge);
         client.on('error', updateNetBadge);
@@ -907,7 +950,6 @@ function initNetwork(role, code, onMessage) {
     });
   }
 
-  // 3) Ntfy.sh SSE (обычный HTTPS 443, работает как резервный канал)
   if (typeof EventSource !== 'undefined') {
     try {
       if (ntfySource) { try { ntfySource.close(); } catch (e) {} }
@@ -917,16 +959,13 @@ function initNetwork(role, code, onMessage) {
       ntfySource.onmessage = ev => {
         try {
           const wrap = JSON.parse(ev.data);
-          if (wrap && wrap.event === 'message' && wrap.message) {
-            deliverDedup(JSON.parse(wrap.message));
-          }
+          if (wrap && wrap.event === 'message' && wrap.message) deliverDedup(JSON.parse(wrap.message));
         } catch (e) {}
       };
       ntfySource.onerror = () => updateNetBadge();
     } catch (e) {}
   }
 
-  // Периодически обновляем бейдж
   clearInterval(window._netBadgeTimer);
   window._netBadgeTimer = setInterval(updateNetBadge, 1500);
   updateNetBadge();
@@ -936,11 +975,7 @@ function publishMsg(msg) {
   if (!msg || typeof msg !== 'object') return;
   msg._mid = msg._mid || genMid();
   msg._ts = Date.now();
-
-  // Локальный BroadcastChannel
   if (bc) { try { bc.postMessage(msg); } catch (e) {} }
-
-  // Все подключенные MQTT-клиенты
   const pubTopic = currentRole === 'host' ? topicClients(currentCode) : topicHost(currentCode);
   let mqttSent = 0;
   mqttClients.forEach(c => {
@@ -948,40 +983,30 @@ function publishMsg(msg) {
       try { c.publish(pubTopic, JSON.stringify(msg), { qos: 0 }); mqttSent++; } catch (e) {}
     }
   });
-
-  // Резервный канал ntfy.sh: шлём критичные сообщения (не ANSWER) или если MQTT не сработал
   const isAnswer = msg.type === 'ANSWER';
   if (mqttSent === 0 || (!isAnswer && msg.type !== 'STATE' && msg.type !== 'QUESTION')) {
     try {
       const pubNtfy = currentRole === 'host' ? ntfyTopic('host', currentCode) : ntfyTopic('client', currentCode);
       fetch('https://ntfy.sh/' + pubNtfy, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(msg)
+        method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(msg)
       }).catch(() => {});
     } catch (e) {}
   }
 }
 
 function routeIncoming(msg) {
-  if (typeof window._netOnMessage === 'function') {
-    window._netOnMessage(msg);
-  }
+  if (typeof window._netOnMessage === 'function') window._netOnMessage(msg);
 }
 
 // ============================================================
-// 7. QR-КОД
+// 8. QR
 // ============================================================
 function buildJoinLink() {
   const manual = document.getElementById('qrUrlInput')?.value.trim();
   let base = '';
-  if (manual) {
-    base = manual.split('#')[0].split('?')[0];
-  } else if (isShareableUrl(location.href)) {
-    base = location.href.split('#')[0].split('?')[0];
-  } else {
-    base = 'https://vilyevich.github.io/7klass/';
-  }
+  if (manual) base = manual.split('#')[0].split('?')[0];
+  else if (isShareableUrl(location.href)) base = location.href.split('#')[0].split('?')[0];
+  else base = 'https://ваш-логин.github.io/репозиторий/';
   return base + '?join=' + roomCode + '#join=' + roomCode;
 }
 
@@ -990,8 +1015,7 @@ function makeQrMarkup(text) {
   if (typeof qrcode === 'function') {
     try {
       const qr = qrcode(0, 'M');
-      qr.addData(text);
-      qr.make();
+      qr.addData(text); qr.make();
       return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
     } catch (e) {}
   }
@@ -1011,41 +1035,150 @@ function refreshQr() {
     if (el) el.textContent = roomCode;
   });
   const inp = document.getElementById('qrUrlInput');
-  if (inp && !inp.value && isShareableUrl(location.href)) {
-    inp.value = location.href.split('#')[0].split('?')[0];
-  }
+  if (inp && !inp.value && isShareableUrl(location.href)) inp.value = location.href.split('#')[0].split('?')[0];
 }
 
 // ============================================================
-// 8. ХОСТ
+// 9. БОСС: фазы, фразы, картинка
 // ============================================================
+function applyBossPhase(idx) {
+  const phase = gameConfig.bossPhases[Math.min(idx, gameConfig.bossPhases.length - 1)];
+  if (!phase) return;
+  const img = document.getElementById('bossImg');
+  if (img) {
+    if (phase.image) img.src = phase.image;
+    const base = 'drop-shadow(4px 8px 0 rgba(0,0,0,.3))';
+    img.style.filter = base + ' ' + (phase.filter || 'none');
+  }
+  const lbl = document.getElementById('clientBossLabel');
+  if (lbl) lbl.textContent = 'БОСС «' + gameConfig.bossName + '»';
+}
+
+function updateBossPhase() {
+  const pct = bossHp / bossMaxHp;
+  let newPhase = 0;
+  for (let i = 0; i < gameConfig.bossPhases.length; i++) {
+    if (pct <= gameConfig.bossPhases[i].threshold) newPhase = i;
+  }
+  if (newPhase !== currentBossPhase) {
+    currentBossPhase = newPhase;
+    applyBossPhase(newPhase);
+    const ph = gameConfig.bossPhases[newPhase];
+    if (ph && ph.phrase) showBossSpeech(ph.phrase);
+  }
+}
+
+function showBossSpeech(text) {
+  const el = document.getElementById('bossSpeech');
+  if (el) el.textContent = text;
+}
+
+// ============================================================
+// 10. ТАЙМЕР
+// ============================================================
+function stopQuestionTimer() {
+  if (answerTimerId) { clearInterval(answerTimerId); answerTimerId = null; }
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timerDisplay');
+  if (!el) return;
+  if (timerSeconds <= 0) {
+    el.textContent = '⏱ —';
+    el.className = 'timer-display timer-off';
+    return;
+  }
+  el.textContent = '⏱ ' + timerRemaining + 'с';
+  if (timerRemaining <= 10) el.className = 'timer-display timer-danger';
+  else el.className = 'timer-display';
+}
+
+function startQuestionTimer() {
+  stopQuestionTimer();
+  if (timerSeconds <= 0) { updateTimerDisplay(); return; }
+  timerRemaining = timerSeconds;
+  updateTimerDisplay();
+  answerTimerId = setInterval(() => {
+    timerRemaining--;
+    updateTimerDisplay();
+    if (timerRemaining <= 0) {
+      stopQuestionTimer();
+      onTimerExpired();
+    }
+  }, 1000);
+}
+
+function onTimerExpired() {
+  if (!battleStarted || gameFinished || !currentRound) return;
+  publishMsg({ type: 'TIME_UP', roundId: currentRound.id });
+  revealCorrectAnswer();
+}
+
+// ============================================================
+// 11. ХОСТ
+// ============================================================
+function applyGameToUI() {
+  const g = gameConfig;
+  document.getElementById('topbarTitle').textContent = g.topbarTitle;
+  document.getElementById('lobbyTitle').textContent = g.title;
+  document.getElementById('lobbySubtitle').textContent = g.subtitle;
+  document.getElementById('qrFsTitle').textContent = g.title;
+  document.getElementById('roleSubtitle').textContent = g.subtitle;
+  const roleTitle = document.querySelector('.role-card h1');
+  if (roleTitle) roleTitle.textContent = g.title;
+  document.getElementById('clientBossLabel').textContent = 'БОСС «' + g.bossName + '»';
+  applyBossPhase(0);
+  showBossSpeech(g.phrases.intro);
+}
+
+function switchGame(newGameId) {
+  if (battleStarted || gameFinished) {
+    document.getElementById('cfgGame').value = currentGameId;
+    alert('Смена игры недоступна во время битвы. Завершите битву и вернитесь в лобби.');
+    return;
+  }
+  currentGameId = newGameId;
+  gameConfig = GAMES[newGameId];
+  bossMaxHp = Math.max(100, Number(document.getElementById('cfgMaxHp').value) || 1000);
+  bossHp = bossMaxHp;
+  currentBossPhase = 0;
+  questionQueue = [];
+  applyGameToUI();
+  updateBossHpUI();
+  broadcastStateUpdate();
+  syncLobbyBroadcast();
+}
+
 function initHost() {
   roomCode = genCode();
   document.getElementById('roleOverlay').classList.add('hidden');
   document.getElementById('clientApp').classList.add('hidden');
   document.getElementById('hostApp').classList.remove('hidden');
 
+  // Применяем выбранную в select игру (по умолчанию files)
+  currentGameId = document.getElementById('cfgGame').value || 'files';
+  gameConfig = GAMES[currentGameId];
+  timerSeconds = Math.max(0, Number(document.getElementById('cfgTimer').value) || 0);
+
   drawBackground();
-  drawBoss();
   updateBossHpUI();
+  applyGameToUI();
   renderLobbyPlayers();
 
   initNetwork('host', roomCode, hostHandleIncoming);
   refreshQr();
   document.getElementById('lobbyOverlay').classList.remove('hidden');
 
-  // Хост периодически напоминает о лобби, пока ждёт игроков
   clearInterval(window._hostSyncTimer);
   window._hostSyncTimer = setInterval(() => {
-    if (!battleStarted && !gameFinished) {
-      syncLobbyBroadcast();
-    }
+    if (!battleStarted && !gameFinished) syncLobbyBroadcast();
   }, 2500);
 }
 
 function syncLobbyBroadcast() {
   publishMsg({
     type: 'LOBBY', started: battleStarted,
+    gameId: currentGameId, bossName: gameConfig.bossName,
     players: players.map(p => ({ id: p.id, name: p.name, styleId: p.styleId }))
   });
 }
@@ -1053,7 +1186,7 @@ function syncLobbyBroadcast() {
 function broadcastStateUpdate() {
   publishMsg({
     type: 'STATE', started: battleStarted, finished: gameFinished,
-    bossHp, bossMaxHp,
+    bossHp, bossMaxHp, bossName: gameConfig.bossName, gameId: currentGameId,
     roundId: currentRound ? currentRound.id : null,
     playersStats: Object.fromEntries(players.map(p => [p.id, {
       correct: p.correct, wrong: p.wrong, dealt: p.dealt, added: p.added, xp: p.xp
@@ -1066,22 +1199,16 @@ function sendCurrentQuestionToAll() {
   if (!currentRound) return;
   const q = currentRound.question;
   publishMsg({
-    type: 'QUESTION',
-    roundId: currentRound.id,
-    qIndex: currentRound.qIndex,
+    type: 'QUESTION', roundId: currentRound.id, qIndex: currentRound.qIndex,
     question: { q: q.q, options: q.options },
-    bossHp, bossMaxHp
+    bossHp, bossMaxHp, bossName: gameConfig.bossName, gameId: currentGameId,
+    timerSeconds
   });
 }
 
 function hostHandleIncoming(msg) {
   if (!msg || typeof msg !== 'object') return;
-
-  if (msg.type === 'HELLO') {
-    syncLobbyBroadcast();
-    if (battleStarted || gameFinished) broadcastStateUpdate();
-    if (battleStarted && !gameFinished && currentRound) sendCurrentQuestionToAll();
-  } else if (msg.type === 'PING') {
+  if (msg.type === 'HELLO' || msg.type === 'PING') {
     syncLobbyBroadcast();
     if (battleStarted || gameFinished) broadcastStateUpdate();
     if (battleStarted && !gameFinished && currentRound) sendCurrentQuestionToAll();
@@ -1114,7 +1241,7 @@ function addOrUpdatePlayer({ id, name, styleId }) {
       sid = free ? free.id : AVATAR_STYLES[Math.floor(Math.random() * AVATAR_STYLES.length)].id;
     }
     players.push({ id, name, styleId: sid, correct: 0, wrong: 0, dealt: 0, added: 0, xp: 0 });
-   if (!battleStarted) playJoinSound(); // <-- звук подключения
+    if (!battleStarted) playJoinSound();
   }
   renderLobbyPlayers();
 }
@@ -1193,11 +1320,15 @@ function spawnFloatingText(text, isHeal = false) {
   setTimeout(() => el.remove(), 1180);
 }
 
-function shuffleQuestions() { questionQueue = QUESTIONS.slice().sort(() => Math.random() - 0.5); }
+function shuffleQuestions() {
+  const qs = getQuestionsForGame(currentGameId);
+  questionQueue = qs.slice().sort(() => Math.random() - 0.5);
+}
 
 function nextQuestion() {
   if (gameFinished) return;
   if (!questionQueue.length) shuffleQuestions();
+  if (!questionQueue.length) return;
   roundNumber++;
   const q = questionQueue.pop();
   const roundId = 'r_' + Date.now() + '_' + roundNumber;
@@ -1219,8 +1350,11 @@ function nextQuestion() {
     row.appendChild(card);
   });
 
+  showBossSpeech(rnd(gameConfig.phrases.waiting));
+
   sendCurrentQuestionToAll();
   broadcastStateUpdate();
+  startQuestionTimer();
 }
 
 function handleClientAnswer(msg) {
@@ -1236,7 +1370,7 @@ function handleClientAnswer(msg) {
   if (isCorrect) {
     p.correct++; p.dealt += dmgCorrect; p.xp += dmgCorrect;
     bossHp = Math.max(0, bossHp - dmgCorrect);
-    playAttackSound(); // <-- звук удара по боссу
+    playAttackSound();
     if (studentEl) {
       studentEl.classList.add('attacking', 'answered-correct');
       setTimeout(() => studentEl.classList.remove('attacking'), 650);
@@ -1244,10 +1378,11 @@ function handleClientAnswer(msg) {
     spawnFloatingText(`-${dmgCorrect}`);
     const bz = document.getElementById('bossZone');
     bz.classList.add('damaged'); setTimeout(() => bz.classList.remove('damaged'), 420);
+    showBossSpeech(rnd(gameConfig.phrases.hit));
   } else {
     p.wrong++; p.added += healWrong;
     bossHp = Math.min(9999, bossHp + healWrong);
-    playBossHealSound(); // <-- звук лечения босса
+    playBossHealSound();
     if (studentEl) {
       studentEl.classList.add('hit', 'answered-wrong');
       setTimeout(() => studentEl.classList.remove('hit'), 450);
@@ -1255,9 +1390,11 @@ function handleClientAnswer(msg) {
     spawnFloatingText(`+${healWrong} HP`, true);
     const bz = document.getElementById('bossZone');
     bz.classList.add('healed'); setTimeout(() => bz.classList.remove('healed'), 420);
+    showBossSpeech(rnd(gameConfig.phrases.heal));
   }
 
   updateBossHpUI();
+  updateBossPhase();
   document.getElementById('answeredCounter').textContent = `Ответили: ${currentRound.answered.size} / ${players.length}`;
 
   publishMsg({
@@ -1273,6 +1410,7 @@ function handleClientAnswer(msg) {
 
 function revealCorrectAnswer() {
   if (!currentRound) return;
+  stopQuestionTimer();
   const correctIdx = currentRound.question.correct;
   const card = document.getElementById('hostOpt_' + correctIdx);
   if (card) card.classList.add('revealed-correct');
@@ -1281,8 +1419,7 @@ function revealCorrectAnswer() {
     type: 'ROUND_REVEAL', roundId: currentRound.id,
     correctIndex: correctIdx, hint: currentRound.question.hint
   });
-  document.getElementById('bossSpeech').textContent =
-    `Верный ответ: ${letters[correctIdx]}) ${currentRound.question.options[correctIdx]} — ${currentRound.question.hint}`;
+  showBossSpeech(`Верный ответ: ${letters[correctIdx]}) ${currentRound.question.options[correctIdx]} — ${currentRound.question.hint}`);
   setTimeout(() => { if (battleStarted && !gameFinished) nextQuestion(); }, 2800);
 }
 
@@ -1292,9 +1429,14 @@ function startBattle() {
   bossHp = bossMaxHp;
   dmgCorrect = Math.max(1, Number(document.getElementById('cfgDmg').value) || 15);
   healWrong = Math.max(1, Number(document.getElementById('cfgHeal').value) || 10);
+  timerSeconds = Math.max(0, Number(document.getElementById('cfgTimer').value) || 0);
   players.forEach(p => { p.correct=0; p.wrong=0; p.dealt=0; p.added=0; p.xp=0; });
 
   battleStarted = true; gameFinished = false; roundNumber = 0;
+  currentBossPhase = 0;
+  applyBossPhase(0);
+  showBossSpeech(gameConfig.phrases.intro);
+
   document.getElementById('resultsOverlay').classList.add('hidden');
   document.getElementById('lobbyOverlay').classList.add('hidden');
   shuffleQuestions(); updateBossHpUI(); renderPlayers(); syncLobbyBroadcast();
@@ -1304,7 +1446,9 @@ function startBattle() {
 function finishGame(bossDefeated = true) {
   if (gameFinished) return;
   gameFinished = true; battleStarted = false;
- if (bossDefeated) playVictorySound(); // <-- победная мелодия
+  stopQuestionTimer();
+  if (bossDefeated) playVictorySound();
+  showBossSpeech(bossDefeated ? gameConfig.phrases.victory : gameConfig.phrases.defeat);
   publishMsg({
     type: 'GAME_OVER', bossDefeated, bossHp, bossMaxHp,
     playersStats: Object.fromEntries(players.map(p => [p.id, {
@@ -1316,7 +1460,7 @@ function finishGame(bossDefeated = true) {
 
 function showResultsTable(bossDefeated) {
   document.getElementById('resultsTitle').textContent =
-    bossDefeated ? '🎉 БОСС «Тёмный ГигаБайт» ПОВЕРЖЕН! Итоги битвы' : '🏁 Битва завершена. Итоги';
+    bossDefeated ? `🎉 БОСС «${gameConfig.bossName}» ПОВЕРЖЕН! Итоги битвы` : '🏁 Битва завершена. Итоги';
   document.getElementById('resultsSubtitle').textContent = `Итоговое HP босса: ${bossHp} / ${bossMaxHp}`;
 
   const sorted = players.slice().sort((a, b) => b.dealt - a.dealt || b.correct - a.correct || a.added - b.added);
@@ -1348,7 +1492,67 @@ function escapeHtml(s) {
 }
 
 // ============================================================
-// 9. КЛИЕНТ (ТЕЛЕФОН)
+// 12. РЕДАКТОР ВОПРОСОВ
+// ============================================================
+function openQuestionEditor() {
+  const qs = getQuestionsForGame(currentGameId);
+  document.getElementById('qeGameName').textContent = gameConfig.title;
+  document.getElementById('questionEditorText').value = JSON.stringify(qs, null, 2);
+  const note = document.getElementById('questionEditorNote');
+  note.textContent = ''; note.className = 'qe-note';
+  document.getElementById('questionEditorOverlay').classList.remove('hidden');
+}
+
+function validateQuestions(arr) {
+  if (!Array.isArray(arr) || arr.length === 0) return 'Массив вопросов пуст или не является массивом.';
+  for (let i = 0; i < arr.length; i++) {
+    const it = arr[i];
+    if (!it || typeof it !== 'object') return `Вопрос #${i+1}: не объект.`;
+    if (typeof it.q !== 'string' || !it.q.trim()) return `Вопрос #${i+1}: нет поля q.`;
+    if (!Array.isArray(it.options) || it.options.length !== 4) return `Вопрос #${i+1}: options должно содержать ровно 4 варианта.`;
+    if (!it.options.every(o => typeof o === 'string' && o.trim())) return `Вопрос #${i+1}: пустой вариант ответа.`;
+    if (!Number.isInteger(it.correct) || it.correct < 0 || it.correct > 3) return `Вопрос #${i+1}: correct должен быть 0–3.`;
+    if (typeof it.hint !== 'string') return `Вопрос #${i+1}: нет поля hint (строка).`;
+  }
+  return null;
+}
+
+function saveQuestionEditor() {
+  const note = document.getElementById('questionEditorNote');
+  let parsed;
+  try {
+    parsed = JSON.parse(document.getElementById('questionEditorText').value);
+  } catch (e) {
+    note.textContent = '❌ Ошибка JSON: ' + e.message;
+    note.className = 'qe-note';
+    return;
+  }
+  const err = validateQuestions(parsed);
+  if (err) {
+    note.textContent = '❌ ' + err;
+    note.className = 'qe-note';
+    return;
+  }
+  saveQuestionsForGame(currentGameId, parsed);
+  note.textContent = `✅ Сохранено ${parsed.length} вопросов. Применятся со следующего раунда.`;
+  note.className = 'qe-note ok';
+  questionQueue = []; // сбросить очередь, чтобы подхватились новые
+  setTimeout(() => document.getElementById('questionEditorOverlay').classList.add('hidden'), 900);
+}
+
+function resetQuestionEditor() {
+  if (!confirm('Сбросить вопросы этой игры к стандартным? Ваши правки будут удалены.')) return;
+  resetQuestionsForGame(currentGameId);
+  const qs = getQuestionsForGame(currentGameId);
+  document.getElementById('questionEditorText').value = JSON.stringify(qs, null, 2);
+  const note = document.getElementById('questionEditorNote');
+  note.textContent = '↻ Восстановлены стандартные вопросы.';
+  note.className = 'qe-note ok';
+  questionQueue = [];
+}
+
+// ============================================================
+// 13. КЛИЕНТ
 // ============================================================
 function buildAvatarGrid(container, selectedId, takenSet, onSelect) {
   if (!container) return;
@@ -1386,7 +1590,6 @@ function showClientScreen(prefillCode) {
   document.getElementById('roleOverlay').classList.add('hidden');
   document.getElementById('hostApp').classList.add('hidden');
   document.getElementById('clientApp').classList.remove('hidden');
-
   if (prefillCode) {
     document.getElementById('clientRoomCodeInput').value = prefillCode;
     document.getElementById('clientHeaderCode').textContent = prefillCode;
@@ -1408,15 +1611,17 @@ function initClientNetwork(code) {
   initNetwork('client', code, clientHandleIncoming);
 }
 
-function clientSend(msg) {
-  publishMsg(msg);
-}
+function clientSend(msg) { publishMsg(msg); }
 
 function clientHandleIncoming(msg) {
   if (!msg || typeof msg !== 'object') return;
 
   if (msg.type === 'LOBBY') {
     lastLobby = msg;
+    if (msg.bossName) {
+      const lbl = document.getElementById('clientBossLabel');
+      if (lbl) lbl.textContent = 'БОСС «' + msg.bossName + '»';
+    }
     if (!clientJoined) {
       refreshClientGrid();
       const me = msg.players.find(p => p.id === myId);
@@ -1434,17 +1639,24 @@ function clientHandleIncoming(msg) {
     showClientAnswerFeedback(msg);
   } else if (msg.type === 'ROUND_REVEAL') {
     if (!clientJoined) return;
+    stopClientTimer();
     const fb = document.getElementById('clientFeedback');
     if (fb && fb.classList.contains('hidden')) {
       fb.className = 'mobile-feedback ok';
       fb.textContent = `Правильный ответ: ${['A','B','C','D'][msg.correctIndex]}. ${msg.hint || ''}`;
     }
+  } else if (msg.type === 'TIME_UP') {
+    if (!clientJoined) return;
+    stopClientTimer();
+    const timerEl = document.getElementById('clientTimerBox');
+    if (timerEl) { timerEl.textContent = '⏱ Время вышло!'; timerEl.className = 'mobile-timer timer-danger'; }
   } else if (msg.type === 'STATE') {
     if (!clientJoined) return;
     if (msg.playersStats && msg.playersStats[myId]) confirmHostAck(myStyleId);
     updateClientBattleState(msg);
   } else if (msg.type === 'GAME_OVER') {
     if (!clientJoined) return;
+    stopClientTimer();
     showClientGameOver(msg);
   }
 }
@@ -1466,27 +1678,47 @@ function confirmHostAck(styleId) {
 function showClientJoined() {
   document.getElementById('clientJoinView').classList.add('hidden');
   document.getElementById('clientWaitView').classList.remove('hidden');
-
   const st = getStyle(myStyleId);
   document.getElementById('clientHello').textContent = `${myName} (${st.name})`;
   document.getElementById('clientWaitText').textContent = '⏳ Отправляем заявку учителю…';
   document.getElementById('clientWaitText').style.color = '#facc15';
-
   const c = document.getElementById('clientWaitAvatar'); c.width = 16; c.height = 22;
   drawAvatarPixels(c.getContext('2d'), st);
-
-  // Повторяем JOIN, пока учитель не подтвердит
   clearInterval(joinRetryTimer);
   clearInterval(pingTimer);
-  const sendJoin = () => {
-    if (hostConfirmed) return;
-    clientSend({ type: 'JOIN', id: myId, name: myName, styleId: myStyleId });
-  };
+  const sendJoin = () => { if (!hostConfirmed) clientSend({ type: 'JOIN', id: myId, name: myName, styleId: myStyleId }); };
   sendJoin();
   joinRetryTimer = setInterval(sendJoin, 1500);
-  pingTimer = setInterval(() => {
-    if (!hostConfirmed) clientSend({ type: 'PING', id: myId });
-  }, 2500);
+  pingTimer = setInterval(() => { if (!hostConfirmed) clientSend({ type: 'PING', id: myId }); }, 2500);
+}
+
+function stopClientTimer() {
+  if (clientTimerId) { clearInterval(clientTimerId); clientTimerId = null; }
+}
+
+function startClientTimer(seconds) {
+  stopClientTimer();
+  const el = document.getElementById('clientTimerBox');
+  if (!el) return;
+  if (!seconds || seconds <= 0) {
+    el.textContent = '⏱ —';
+    el.className = 'mobile-timer timer-off';
+    return;
+  }
+  clientTimerRemaining = seconds;
+  el.textContent = '⏱ ' + clientTimerRemaining + 'с';
+  el.className = clientTimerRemaining <= 10 ? 'mobile-timer timer-danger' : 'mobile-timer';
+  clientTimerId = setInterval(() => {
+    clientTimerRemaining--;
+    if (clientTimerRemaining <= 0) {
+      stopClientTimer();
+      el.textContent = '⏱ Время вышло!';
+      el.className = 'mobile-timer timer-danger';
+    } else {
+      el.textContent = '⏱ ' + clientTimerRemaining + 'с';
+      el.className = clientTimerRemaining <= 10 ? 'mobile-timer timer-danger' : 'mobile-timer';
+    }
+  }, 1000);
 }
 
 function renderClientQuestion(msg) {
@@ -1495,6 +1727,10 @@ function renderClientQuestion(msg) {
   document.getElementById('clientGameOverBox').classList.add('hidden');
   document.getElementById('clientQuestionBox').classList.remove('hidden');
 
+  if (msg.bossName) {
+    const lbl = document.getElementById('clientBossLabel');
+    if (lbl) lbl.textContent = 'БОСС «' + msg.bossName + '»';
+  }
   if (lastAnsweredRoundId === msg.roundId || currentClientRoundId === msg.roundId) return;
   currentClientRoundId = msg.roundId;
 
@@ -1512,6 +1748,7 @@ function renderClientQuestion(msg) {
     btn.onclick = () => {
       if (lastAnsweredRoundId === msg.roundId) return;
       lastAnsweredRoundId = msg.roundId;
+      stopClientTimer();
       document.querySelectorAll('.mobile-ans-btn').forEach(b => b.classList.add('dimmed'));
       btn.classList.remove('dimmed');
       clientSend({ type: 'ANSWER', playerId: myId, roundId: msg.roundId, optionIndex: idx });
@@ -1519,10 +1756,11 @@ function renderClientQuestion(msg) {
     };
     cont.appendChild(btn);
   });
+  startClientTimer(msg.timerSeconds || 0);
 }
 
 function showClientAnswerFeedback(msg) {
-  playClientFeedbackSound(!!msg.isCorrect); // <-- звук на телефоне
+  playClientFeedbackSound(!!msg.isCorrect);
   const fb = document.getElementById('clientFeedback');
   const btns = document.querySelectorAll('.mobile-ans-btn');
   btns.forEach(b => b.classList.add('dimmed'));
@@ -1540,6 +1778,10 @@ function showClientAnswerFeedback(msg) {
 function updateClientBattleState(state) {
   const hpText = document.getElementById('clientBossHpText');
   const hpFill = document.getElementById('clientHpFill');
+  if (state.bossName) {
+    const lbl = document.getElementById('clientBossLabel');
+    if (lbl) lbl.textContent = 'БОСС «' + state.bossName + '»';
+  }
   if (hpText) hpText.textContent = `${state.bossHp} / ${state.bossMaxHp}`;
   if (hpFill) {
     const pct = Math.max(0, Math.min(100, (state.bossHp / state.bossMaxHp) * 100));
@@ -1572,27 +1814,23 @@ function clientJoinSubmit() {
   const codeEl = document.getElementById('clientRoomCodeInput');
   const nameEl = document.getElementById('clientNameInput');
   const noteEl = document.getElementById('clientJoinNote');
-
   const code = codeEl.value.trim().toUpperCase();
   const name = nameEl.value.trim();
-
   if (code.length !== 5) { codeEl.focus(); noteEl.textContent = 'Введите 5-значный код комнаты с экрана учителя!'; return; }
   if (!name) { nameEl.focus(); noteEl.textContent = 'Введите имя!'; return; }
   if (!clientSelectedStyle) { noteEl.textContent = 'Выберите персонажа!'; return; }
-
   myId = myId || genId();
   myName = name;
   myStyleId = clientSelectedStyle;
   clientJoined = true;
   hostConfirmed = false;
-
   document.getElementById('clientHeaderCode').textContent = code;
   initClientNetwork(code);
   showClientJoined();
 }
 
 // ============================================================
-// 10. ОБРАБОТЧИКИ
+// 14. ОБРАБОТЧИКИ
 // ============================================================
 function bindEvents() {
   document.getElementById('roleTeacherBtn').onclick = () => initHost();
@@ -1625,6 +1863,7 @@ function bindEvents() {
     } catch (e) { prompt('Скопируйте ссылку:', link); }
   };
   document.getElementById('qrRegenBtn').onclick = () => refreshQr();
+
   document.getElementById('routineBtn').onclick = () => {
     if (!battleStarted || gameFinished) return;
     revealCorrectAnswer();
@@ -1634,6 +1873,23 @@ function bindEvents() {
     if (confirm('Завершить битву и показать итоги?')) finishGame(bossHp <= 0);
   };
 
+  // Смена игры
+  document.getElementById('cfgGame').onchange = e => switchGame(e.target.value);
+
+  // Таймер (просто читается при старте битвы; можно обновлять сразу)
+  document.getElementById('cfgTimer').onchange = e => {
+    timerSeconds = Math.max(0, Number(e.target.value) || 0);
+  };
+
+  // Редактор вопросов
+  document.getElementById('openQuestionEditorBtn').onclick = openQuestionEditor;
+  document.getElementById('questionEditorCancel').onclick = () => {
+    document.getElementById('questionEditorOverlay').classList.add('hidden');
+  };
+  document.getElementById('questionEditorSave').onclick = saveQuestionEditor;
+  document.getElementById('questionEditorReset').onclick = resetQuestionEditor;
+
+  // Ручное добавление игрока
   let hostManualStyle = null;
   document.getElementById('addPlayerBtn').onclick = () => {
     const taken = new Set(players.map(p => p.styleId));
@@ -1659,6 +1915,10 @@ function bindEvents() {
     document.getElementById('resultsOverlay').classList.add('hidden');
     battleStarted = false; gameFinished = false;
     players.forEach(p => { p.correct=0; p.wrong=0; p.dealt=0; p.added=0; p.xp=0; });
+    currentBossPhase = 0;
+    applyBossPhase(0);
+    bossHp = bossMaxHp;
+    updateBossHpUI();
     renderPlayers(); renderLobbyPlayers(); syncLobbyBroadcast();
     document.getElementById('lobbyOverlay').classList.remove('hidden');
   };
@@ -1682,7 +1942,7 @@ function bindEvents() {
 }
 
 // ============================================================
-// 11. СТАРТ
+// 15. СТАРТ
 // ============================================================
 bindEvents();
 
