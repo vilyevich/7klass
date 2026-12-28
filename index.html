@@ -33,7 +33,9 @@
   #hostApp { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
   .topbar { height: 54px; background: #0f172a; border-bottom: 3px solid #475569; display: flex; align-items: center; justify-content: center; padding: 0 14px; flex-shrink: 0; }
   .topbar-title { font-size: 24px; font-weight: 900; letter-spacing: 0.6px; color: #fef08a; background: #1e293b; padding: 6px 24px; border-radius: 12px; border: 2px solid #facc15; box-shadow: 0 4px 0 rgba(0,0,0,.45); text-align: center; white-space: nowrap; }
-  .game-container { position: relative; flex: 1; width: 100%; overflow: hidden; background: #0f172a url('bg.jpg') center / cover no-repeat; }
+
+  /* ФОН МЕНЯЕТСЯ ПО ИГРЕ через CSS-переменную --game-bg */
+  .game-container { position: relative; flex: 1; width: 100%; overflow: hidden; background: #0f172a var(--game-bg, url('bg.jpg')) center / cover no-repeat; }
   #bgCanvas { display: none; }
   .students-layer { position: absolute; top: 17%; left: 1.2%; width: 72%; max-height: 52%; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 5px 4px; z-index: 5; overflow-y: auto; padding: 2px; scrollbar-width: none; }
   .students-layer::-webkit-scrollbar { display: none; }
@@ -548,6 +550,7 @@ const DOT_COLORS = ["#3b82f6", "#a855f7", "#ef4444", "#10b981", "#f59e0b", "#ec4
 
 // ============================================================
 // 2. ИГРЫ (темы). Вопросы можно переопределить через редактор.
+//    bg — фоновое изображение для каждой игры.
 // ============================================================
 const GAMES = {
   files: {
@@ -555,6 +558,7 @@ const GAMES = {
     title: '🗂️ Хранитель Файлов',
     subtitle: 'Файлы и файловая система • 7 класс',
     topbarTitle: 'Файлы и файловая система • 7 класс',
+    bg: 'bg_files.jpg',
     bossName: 'Хранитель Файлов',
     bossPhases: [
       { threshold: 1.00, image: 'boss.png', filter: 'none', phrase: 'Я — Хранитель Файлов! Все пути и расширения перепутаны!' },
@@ -619,6 +623,7 @@ const GAMES = {
     title: '🐉 Бинарный Дракон',
     subtitle: 'Единицы измерения информации • 7 класс',
     topbarTitle: 'Единицы измерения информации • 7 класс',
+    bg: 'bg_binary.jpg',
     bossName: 'Бинарный Дракон',
     bossPhases: [
       { threshold: 1.00, image: 'boss.png', filter: 'none', phrase: 'Я дышу нулями и единицами! Осмелишься ли ты?' },
@@ -683,6 +688,7 @@ const GAMES = {
     title: '🛡️ Антивирус против Червя',
     subtitle: 'Безопасность в интернете • 7 класс',
     topbarTitle: 'Безопасность в интернете • 7 класс',
+    bg: 'bg_security.jpg',
     bossName: 'Вирус Червь-Пожиратель',
     bossPhases: [
       { threshold: 1.00, image: 'boss.png', filter: 'none', phrase: 'Я Червь-Пожиратель! Сейчас съем твои файлы!' },
@@ -837,7 +843,7 @@ function resetQuestionsForGame(gameId) {
 }
 
 // ============================================================
-// 6. ПИКСЕЛЬ-АРТ (фон)
+// 6. ПИКСЕЛЬ-АРТ (фон) — fallback, сейчас скрыт
 // ============================================================
 const bgCanvas = document.getElementById('bgCanvas');
 function drawBackground() {
@@ -1117,6 +1123,15 @@ function onTimerExpired() {
 // ============================================================
 // 11. ХОСТ
 // ============================================================
+function setGameBg(url) {
+  const gc = document.getElementById('gameContainer');
+  if (!gc) return;
+  const img = new Image();
+  img.onload = () => gc.style.setProperty('--game-bg', `url('${url}')`);
+  img.onerror = () => gc.style.setProperty('--game-bg', `url('bg.jpg')`);
+  img.src = url;
+}
+
 function applyGameToUI() {
   const g = gameConfig;
   document.getElementById('topbarTitle').textContent = g.topbarTitle;
@@ -1129,6 +1144,9 @@ function applyGameToUI() {
   document.getElementById('clientBossLabel').textContent = 'БОСС «' + g.bossName + '»';
   applyBossPhase(0);
   showBossSpeech(g.phrases.intro);
+
+  // НОВОЕ: фон под текущую игру (с fallback на bg.jpg)
+  setGameBg(g.bg || 'bg.jpg');
 }
 
 function switchGame(newGameId) {
@@ -1536,7 +1554,7 @@ function saveQuestionEditor() {
   saveQuestionsForGame(currentGameId, parsed);
   note.textContent = `✅ Сохранено ${parsed.length} вопросов. Применятся со следующего раунда.`;
   note.className = 'qe-note ok';
-  questionQueue = []; // сбросить очередь, чтобы подхватились новые
+  questionQueue = [];
   setTimeout(() => document.getElementById('questionEditorOverlay').classList.add('hidden'), 900);
 }
 
@@ -1648,313 +1666,335 @@ function clientHandleIncoming(msg) {
   } else if (msg.type === 'TIME_UP') {
     if (!clientJoined) return;
     stopClientTimer();
-    const timerEl = document.getElementById('clientTimerBox');
-    if (timerEl) { timerEl.textContent = '⏱ Время вышло!'; timerEl.className = 'mobile-timer timer-danger'; }
   } else if (msg.type === 'STATE') {
     if (!clientJoined) return;
-    if (msg.playersStats && msg.playersStats[myId]) confirmHostAck(myStyleId);
-    updateClientBattleState(msg);
+    updateClientState(msg);
   } else if (msg.type === 'GAME_OVER') {
     if (!clientJoined) return;
-    stopClientTimer();
     showClientGameOver(msg);
   }
 }
 
 function confirmHostAck(styleId) {
-  if (!clientJoined) return;
+  if (hostConfirmed) return;
+  hostConfirmed = true;
   if (styleId) myStyleId = styleId;
-  if (!hostConfirmed) {
-    hostConfirmed = true;
-    const st = getStyle(myStyleId);
-    document.getElementById('clientHello').textContent = `${myName} (${st.name}) в отряде!`;
-    document.getElementById('clientWaitText').textContent = '✅ Учитель вас видит. Ждите начала битвы…';
-    document.getElementById('clientWaitText').style.color = '#4ade80';
-    const c = document.getElementById('clientWaitAvatar'); c.width = 16; c.height = 22;
-    drawAvatarPixels(c.getContext('2d'), st);
-  }
-}
-
-function showClientJoined() {
+  document.getElementById('clientWaitView').classList.add('hidden');
+  document.getElementById('clientBattleView').classList.remove('hidden');
+  document.getElementById('clientPlayerLabel').textContent = myName;
   document.getElementById('clientJoinView').classList.add('hidden');
-  document.getElementById('clientWaitView').classList.remove('hidden');
-  const st = getStyle(myStyleId);
-  document.getElementById('clientHello').textContent = `${myName} (${st.name})`;
-  document.getElementById('clientWaitText').textContent = '⏳ Отправляем заявку учителю…';
-  document.getElementById('clientWaitText').style.color = '#facc15';
-  const c = document.getElementById('clientWaitAvatar'); c.width = 16; c.height = 22;
-  drawAvatarPixels(c.getContext('2d'), st);
-  clearInterval(joinRetryTimer);
-  clearInterval(pingTimer);
-  const sendJoin = () => { if (!hostConfirmed) clientSend({ type: 'JOIN', id: myId, name: myName, styleId: myStyleId }); };
-  sendJoin();
-  joinRetryTimer = setInterval(sendJoin, 1500);
-  pingTimer = setInterval(() => { if (!hostConfirmed) clientSend({ type: 'PING', id: myId }); }, 2500);
-}
-
-function stopClientTimer() {
-  if (clientTimerId) { clearInterval(clientTimerId); clientTimerId = null; }
-}
-
-function startClientTimer(seconds) {
-  stopClientTimer();
-  const el = document.getElementById('clientTimerBox');
-  if (!el) return;
-  if (!seconds || seconds <= 0) {
-    el.textContent = '⏱ —';
-    el.className = 'mobile-timer timer-off';
-    return;
-  }
-  clientTimerRemaining = seconds;
-  el.textContent = '⏱ ' + clientTimerRemaining + 'с';
-  el.className = clientTimerRemaining <= 10 ? 'mobile-timer timer-danger' : 'mobile-timer';
-  clientTimerId = setInterval(() => {
-    clientTimerRemaining--;
-    if (clientTimerRemaining <= 0) {
-      stopClientTimer();
-      el.textContent = '⏱ Время вышло!';
-      el.className = 'mobile-timer timer-danger';
-    } else {
-      el.textContent = '⏱ ' + clientTimerRemaining + 'с';
-      el.className = clientTimerRemaining <= 10 ? 'mobile-timer timer-danger' : 'mobile-timer';
-    }
-  }, 1000);
+  clearInterval(joinRetryTimer); joinRetryTimer = null;
 }
 
 function renderClientQuestion(msg) {
-  document.getElementById('clientWaitView').classList.add('hidden');
-  document.getElementById('clientBattleView').classList.remove('hidden');
-  document.getElementById('clientGameOverBox').classList.add('hidden');
-  document.getElementById('clientQuestionBox').classList.remove('hidden');
-
-  if (msg.bossName) {
-    const lbl = document.getElementById('clientBossLabel');
-    if (lbl) lbl.textContent = 'БОСС «' + msg.bossName + '»';
-  }
-  if (lastAnsweredRoundId === msg.roundId || currentClientRoundId === msg.roundId) return;
+  if (currentClientRoundId === msg.roundId) return;
   currentClientRoundId = msg.roundId;
+  lastAnsweredRoundId = null;
 
-  document.getElementById('clientPlayerLabel').textContent = myName;
   document.getElementById('clientQuestionText').textContent = msg.question.q;
+  const answersBox = document.getElementById('clientAnswers');
+  answersBox.innerHTML = '';
   const fb = document.getElementById('clientFeedback');
-  fb.className = 'mobile-feedback hidden'; fb.textContent = '';
+  fb.className = 'mobile-feedback hidden';
+  fb.textContent = '';
 
-  const cont = document.getElementById('clientAnswers'); cont.innerHTML = '';
   const letters = ['A', 'B', 'C', 'D'];
   msg.question.options.forEach((opt, idx) => {
     const btn = document.createElement('button');
     btn.className = 'mobile-ans-btn';
     btn.innerHTML = `<span class="letter">${letters[idx]}</span><span>${opt}</span>`;
-    btn.onclick = () => {
-      if (lastAnsweredRoundId === msg.roundId) return;
-      lastAnsweredRoundId = msg.roundId;
-      stopClientTimer();
-      document.querySelectorAll('.mobile-ans-btn').forEach(b => b.classList.add('dimmed'));
-      btn.classList.remove('dimmed');
-      clientSend({ type: 'ANSWER', playerId: myId, roundId: msg.roundId, optionIndex: idx });
-      fb.className = 'mobile-feedback ok'; fb.textContent = 'Ответ отправлен! Ждём результат…';
-    };
-    cont.appendChild(btn);
+    btn.onclick = () => clientAnswer(msg.roundId, idx);
+    answersBox.appendChild(btn);
   });
-  startClientTimer(msg.timerSeconds || 0);
+
+  startClientTimer(msg.timerSeconds);
+}
+
+function clientAnswer(roundId, optionIndex) {
+  if (lastAnsweredRoundId === roundId) return;
+  lastAnsweredRoundId = roundId;
+  document.querySelectorAll('#clientAnswers .mobile-ans-btn').forEach((b, i) => {
+    if (i === optionIndex) b.classList.add('dimmed');
+    b.disabled = true;
+  });
+  clientSend({ type: 'ANSWER', playerId: myId, roundId, optionIndex });
 }
 
 function showClientAnswerFeedback(msg) {
-  playClientFeedbackSound(!!msg.isCorrect);
   const fb = document.getElementById('clientFeedback');
-  const btns = document.querySelectorAll('.mobile-ans-btn');
-  btns.forEach(b => b.classList.add('dimmed'));
-  if (msg.isCorrect) {
-    fb.className = 'mobile-feedback ok';
-    fb.textContent = `✅ Верно! Вы сняли ${msg.dmg} HP у босса!`;
-  } else {
-    fb.className = 'mobile-feedback err';
-    fb.textContent = `❌ Ошибка! Босс восстановил ${msg.dmg} HP.`;
-    const correctBtn = btns[msg.correctIndex];
-    if (correctBtn) correctBtn.classList.add('correct');
-  }
+  fb.className = 'mobile-feedback ' + (msg.isCorrect ? 'ok' : 'err');
+  fb.textContent = msg.isCorrect ? `✅ Верно! Боссу −${msg.dmg} HP` : `❌ Ошибка! Боссу +${msg.dmg} HP`;
+  playClientFeedbackSound(msg.isCorrect);
+
+  document.querySelectorAll('#clientAnswers .mobile-ans-btn').forEach((b, i) => {
+    if (i === msg.correctIndex) b.classList.add('correct');
+    else if (!msg.isCorrect && b.classList.contains('dimmed')) b.classList.add('wrong');
+    b.disabled = true;
+  });
 }
 
-function updateClientBattleState(state) {
-  const hpText = document.getElementById('clientBossHpText');
-  const hpFill = document.getElementById('clientHpFill');
-  if (state.bossName) {
+function updateClientState(msg) {
+  if (typeof msg.bossHp === 'number' && typeof msg.bossMaxHp === 'number') {
+    document.getElementById('clientBossHpText').textContent = `${msg.bossHp} / ${msg.bossMaxHp}`;
+    const pct = Math.max(0, Math.min(100, (msg.bossHp / msg.bossMaxHp) * 100));
+    const fill = document.getElementById('clientHpFill');
+    fill.style.width = pct + '%';
+    fill.className = 'hp-bar-fill' + (pct < 30 ? ' low' : '');
+  }
+  if (msg.bossName) {
     const lbl = document.getElementById('clientBossLabel');
-    if (lbl) lbl.textContent = 'БОСС «' + state.bossName + '»';
+    if (lbl) lbl.textContent = 'БОСС «' + msg.bossName + '»';
   }
-  if (hpText) hpText.textContent = `${state.bossHp} / ${state.bossMaxHp}`;
-  if (hpFill) {
-    const pct = Math.max(0, Math.min(100, (state.bossHp / state.bossMaxHp) * 100));
-    hpFill.style.width = pct + '%';
-    hpFill.className = 'hp-bar-fill' + (pct < 30 ? ' low' : '');
-  }
-  const myStats = state.playersStats && state.playersStats[myId];
-  if (myStats) {
-    document.getElementById('stCorrect').textContent = myStats.correct;
-    document.getElementById('stWrong').textContent = myStats.wrong;
-    document.getElementById('stDealt').textContent = myStats.dealt;
-    document.getElementById('stAdded').textContent = myStats.added;
-  }
-  if (state.started && document.getElementById('clientWaitView').classList.contains('hidden') === false) {
-    document.getElementById('clientWaitView').classList.add('hidden');
-    document.getElementById('clientBattleView').classList.remove('hidden');
+  if (msg.playersStats && msg.playersStats[myId]) {
+    const s = msg.playersStats[myId];
+    document.getElementById('stCorrect').textContent = s.correct;
+    document.getElementById('stWrong').textContent = s.wrong;
+    document.getElementById('stDealt').textContent = s.dealt;
+    document.getElementById('stAdded').textContent = s.added;
   }
 }
 
 function showClientGameOver(msg) {
+  stopClientTimer();
   document.getElementById('clientQuestionBox').classList.add('hidden');
   document.getElementById('clientGameOverBox').classList.remove('hidden');
-  const myStats = (msg.playersStats && msg.playersStats[myId]) || { correct:0, wrong:0, dealt:0, added:0 };
-  document.getElementById('clientFinalLine').innerHTML =
-    `Верных: <b style="color:#4ade80">${myStats.correct}</b> • Ошибок: <b style="color:#f87171">${myStats.wrong}</b><br>` +
-    `Снял у босса: <b style="color:#38bdf8">${myStats.dealt} HP</b> • Добавил: <b style="color:#facc15">${myStats.added} HP</b>`;
+  document.getElementById('clientFinalLine').textContent = msg.bossDefeated
+    ? `Босс повержен! Ваш вклад: ${msg.playersStats?.[myId]?.dealt || 0} урона.`
+    : `Босс не побеждён. Ваш вклад: ${msg.playersStats?.[myId]?.dealt || 0} урона.`;
 }
 
-function clientJoinSubmit() {
-  const codeEl = document.getElementById('clientRoomCodeInput');
-  const nameEl = document.getElementById('clientNameInput');
-  const noteEl = document.getElementById('clientJoinNote');
-  const code = codeEl.value.trim().toUpperCase();
-  const name = nameEl.value.trim();
-  if (code.length !== 5) { codeEl.focus(); noteEl.textContent = 'Введите 5-значный код комнаты с экрана учителя!'; return; }
-  if (!name) { nameEl.focus(); noteEl.textContent = 'Введите имя!'; return; }
-  if (!clientSelectedStyle) { noteEl.textContent = 'Выберите персонажа!'; return; }
+function startClientTimer(secs) {
+  stopClientTimer();
+  const box = document.getElementById('clientTimerBox');
+  if (!secs || secs <= 0) {
+    box.textContent = '⏱ —';
+    box.className = 'mobile-timer timer-off';
+    return;
+  }
+  clientTimerRemaining = secs;
+  const update = () => {
+    box.textContent = '⏱ ' + clientTimerRemaining + 'с';
+    box.className = 'mobile-timer' + (clientTimerRemaining <= 10 ? ' timer-danger' : '');
+  };
+  update();
+  clientTimerId = setInterval(() => {
+    clientTimerRemaining--;
+    update();
+    if (clientTimerRemaining <= 0) stopClientTimer();
+  }, 1000);
+}
+
+function stopClientTimer() {
+  if (clientTimerId) { clearInterval(clientTimerId); clientTimerId = null; }
+  const box = document.getElementById('clientTimerBox');
+  if (box) { box.textContent = '⏱ —'; box.className = 'mobile-timer timer-off'; }
+}
+
+// ============================================================
+// 14. РОЛЬ И СТАРТ
+// ============================================================
+function startAsHost() {
+  const gameId = document.getElementById('cfgGame').value || 'files';
+  currentGameId = gameId;
+  gameConfig = GAMES[gameId];
+  initHost();
+}
+
+function startAsClient() {
+  document.getElementById('roleOverlay').classList.add('hidden');
+  showClientScreen(URL_JOIN_CODE || '');
+  if (URL_JOIN_CODE) {
+    document.getElementById('clientNameInput').focus();
+  }
+}
+
+// ============================================================
+// 15. ОБРАБОТЧИКИ
+// ============================================================
+document.getElementById('roleTeacherBtn').onclick = () => {
+  if (!IS_HOST_URL) {
+    document.getElementById('roleOverlay').classList.add('hidden');
+    document.getElementById('hostApp').classList.remove('hidden');
+    document.getElementById('lobbyOverlay').classList.remove('hidden');
+  }
+  startAsHost();
+};
+document.getElementById('roleStudentBtn').onclick = () => {
+  startAsClient();
+  if (URL_JOIN_CODE) {
+    const code = URL_JOIN_CODE;
+    document.getElementById('clientRoomCodeInput').value = code;
+    document.getElementById('clientHeaderCode').textContent = code;
+    document.getElementById('clientCodeRow').classList.add('hidden');
+    roomCode = code;
+  }
+};
+
+document.getElementById('cfgGame').onchange = (e) => {
+  switchGame(e.target.value);
+};
+
+document.getElementById('cfgTimer').onchange = (e) => {
+  timerSeconds = Math.max(0, Number(e.target.value) || 0);
+};
+
+document.getElementById('startBattleBtn').onclick = () => {
+  if (players.length === 0) return;
+  startBattle();
+};
+
+document.getElementById('routineBtn').onclick = () => {
+  if (battleStarted && !gameFinished) {
+    revealCorrectAnswer();
+  } else {
+    startBattle();
+  }
+};
+
+document.getElementById('finishEarlyBtn').onclick = () => {
+  if (!battleStarted && !gameFinished) return;
+  if (!confirm('Завершить битву досрочно?')) return;
+  finishGame(bossHp <= 0);
+};
+
+document.getElementById('openLobbyBtn').onclick = () => {
+  document.getElementById('lobbyOverlay').classList.toggle('hidden');
+};
+
+document.getElementById('showQrHudBtn').onclick = () => {
+  document.getElementById('qrFullscreen').classList.remove('hidden');
+  refreshQr();
+};
+
+document.getElementById('showBigQrBtn').onclick = () => {
+  document.getElementById('qrFullscreen').classList.remove('hidden');
+  refreshQr();
+};
+
+document.getElementById('qrFsClose').onclick = () => {
+  document.getElementById('qrFullscreen').classList.add('hidden');
+};
+
+document.getElementById('qrRegenBtn').onclick = () => refreshQr();
+
+document.getElementById('copyLinkBtn').onclick = () => {
+  const url = buildJoinLink();
+  navigator.clipboard?.writeText(url).then(() => {
+    const btn = document.getElementById('copyLinkBtn');
+    const old = btn.textContent;
+    btn.textContent = '✅ Скопировано!';
+    setTimeout(() => btn.textContent = old, 1500);
+  }).catch(() => {});
+};
+
+document.getElementById('addPlayerBtn').onclick = () => {
+  document.getElementById('hostJoinName').value = '';
+  buildAvatarGrid(
+    document.getElementById('hostJoinGrid'),
+    null, new Set(players.map(p => p.styleId)),
+    id => window._hostJoinSelectedStyle = id
+  );
+  window._hostJoinSelectedStyle = null;
+  document.getElementById('hostJoinOverlay').classList.remove('hidden');
+};
+
+document.getElementById('hostJoinCancel').onclick = () => {
+  document.getElementById('hostJoinOverlay').classList.add('hidden');
+};
+
+document.getElementById('hostJoinConfirm').onclick = () => {
+  const name = document.getElementById('hostJoinName').value.trim() || 'Ученик';
+  const styleId = window._hostJoinSelectedStyle || null;
+  const id = genId();
+  addOrUpdatePlayer({ id, name, styleId });
+  publishMsg({ type: 'JOIN_CONFIRMED', id, name, styleId });
+  document.getElementById('hostJoinOverlay').classList.add('hidden');
+  syncLobbyBroadcast();
+};
+
+document.getElementById('openQuestionEditorBtn').onclick = openQuestionEditor;
+document.getElementById('questionEditorCancel').onclick = () => {
+  document.getElementById('questionEditorOverlay').classList.add('hidden');
+};
+document.getElementById('questionEditorSave').onclick = saveQuestionEditor;
+document.getElementById('questionEditorReset').onclick = resetQuestionEditor;
+
+document.getElementById('backToLobbyBtn').onclick = () => {
+  document.getElementById('resultsOverlay').classList.add('hidden');
+  document.getElementById('lobbyOverlay').classList.remove('hidden');
+  gameFinished = false; battleStarted = false;
+  players.forEach(p => { p.correct=0; p.wrong=0; p.dealt=0; p.added=0; p.xp=0; });
+  renderLobbyPlayers();
+  syncLobbyBroadcast();
+};
+
+document.getElementById('restartBattleBtn').onclick = () => {
+  document.getElementById('resultsOverlay').classList.add('hidden');
+  startBattle();
+};
+
+// ---- клиент: кнопка «В бой!»
+document.getElementById('clientJoinBtn').onclick = () => {
+  const note = document.getElementById('clientJoinNote');
+  note.textContent = '';
+  let code = (document.getElementById('clientRoomCodeInput').value || '').trim().toUpperCase();
+  if (!code) code = URL_JOIN_CODE;
+  if (code.length !== 5) {
+    note.textContent = 'Введите код комнаты из 5 символов.';
+    return;
+  }
+  const name = (document.getElementById('clientNameInput').value || '').trim().slice(0, 14);
+  if (!name) {
+    note.textContent = 'Введите имя.';
+    return;
+  }
+  if (!clientSelectedStyle) {
+    note.textContent = 'Выберите персонажа.';
+    return;
+  }
   myId = myId || genId();
   myName = name;
   myStyleId = clientSelectedStyle;
   clientJoined = true;
-  hostConfirmed = false;
-  document.getElementById('clientHeaderCode').textContent = code;
+
+  document.getElementById('clientJoinView').classList.add('hidden');
+  document.getElementById('clientWaitView').classList.remove('hidden');
+  document.getElementById('clientHello').textContent = `Привет, ${name}!`;
+  document.getElementById('clientWaitText').textContent = 'Отправляем заявку учителю…';
+  const cw = document.getElementById('clientWaitAvatar');
+  if (cw) drawAvatarPixels(cw.getContext('2d'), getStyle(myStyleId));
+
   initClientNetwork(code);
-  showClientJoined();
-}
+  setTimeout(() => {
+    publishMsg({ type: 'JOIN', id: myId, name: myName, styleId: myStyleId });
+    publishMsg({ type: 'PING', id: myId });
+  }, 600);
 
-// ============================================================
-// 14. ОБРАБОТЧИКИ
-// ============================================================
-function bindEvents() {
-  document.getElementById('roleTeacherBtn').onclick = () => initHost();
-  document.getElementById('roleStudentBtn').onclick = () => showClientScreen('');
+  clearInterval(joinRetryTimer);
+  joinRetryTimer = setInterval(() => {
+    if (hostConfirmed) { clearInterval(joinRetryTimer); joinRetryTimer = null; return; }
+    publishMsg({ type: 'JOIN', id: myId, name: myName, styleId: myStyleId });
+    publishMsg({ type: 'PING', id: myId });
+  }, 2000);
+};
 
-  document.getElementById('startBattleBtn').onclick = () => {
-    if (battleStarted) document.getElementById('lobbyOverlay').classList.add('hidden');
-    else startBattle();
-  };
-  document.getElementById('openLobbyBtn').onclick = () => {
-    renderLobbyPlayers(); refreshQr();
-    document.getElementById('lobbyOverlay').classList.remove('hidden');
-  };
-  document.getElementById('showQrHudBtn').onclick = () => {
-    refreshQr(); document.getElementById('qrFullscreen').classList.remove('hidden');
-  };
-  document.getElementById('showBigQrBtn').onclick = () => {
-    refreshQr(); document.getElementById('qrFullscreen').classList.remove('hidden');
-  };
-  document.getElementById('qrFsClose').onclick = () => {
-    document.getElementById('qrFullscreen').classList.add('hidden');
-  };
-  document.getElementById('copyLinkBtn').onclick = async () => {
-    const link = buildJoinLink();
-    const btn = document.getElementById('copyLinkBtn');
-    try {
-      await navigator.clipboard.writeText(link);
-      btn.textContent = '✅ Скопировано!';
-      setTimeout(() => btn.textContent = '📋 Копировать ссылку', 1600);
-    } catch (e) { prompt('Скопируйте ссылку:', link); }
-  };
-  document.getElementById('qrRegenBtn').onclick = () => refreshQr();
+document.getElementById('clientRetryBtn').onclick = () => {
+  publishMsg({ type: 'JOIN', id: myId, name: myName, styleId: myStyleId });
+  publishMsg({ type: 'PING', id: myId });
+  document.getElementById('clientWaitText').textContent = 'Повторно отправляем заявку…';
+};
 
-  document.getElementById('routineBtn').onclick = () => {
-    if (!battleStarted || gameFinished) return;
-    revealCorrectAnswer();
-  };
-  document.getElementById('finishEarlyBtn').onclick = () => {
-    if (!battleStarted) return;
-    if (confirm('Завершить битву и показать итоги?')) finishGame(bossHp <= 0);
-  };
-
-  // Смена игры
-  document.getElementById('cfgGame').onchange = e => switchGame(e.target.value);
-
-  // Таймер (просто читается при старте битвы; можно обновлять сразу)
-  document.getElementById('cfgTimer').onchange = e => {
-    timerSeconds = Math.max(0, Number(e.target.value) || 0);
-  };
-
-  // Редактор вопросов
-  document.getElementById('openQuestionEditorBtn').onclick = openQuestionEditor;
-  document.getElementById('questionEditorCancel').onclick = () => {
-    document.getElementById('questionEditorOverlay').classList.add('hidden');
-  };
-  document.getElementById('questionEditorSave').onclick = saveQuestionEditor;
-  document.getElementById('questionEditorReset').onclick = resetQuestionEditor;
-
-  // Ручное добавление игрока
-  let hostManualStyle = null;
-  document.getElementById('addPlayerBtn').onclick = () => {
-    const taken = new Set(players.map(p => p.styleId));
-    if (taken.size >= AVATAR_STYLES.length) taken.clear();
-    const free = AVATAR_STYLES.find(s => !taken.has(s.id));
-    hostManualStyle = free ? free.id : AVATAR_STYLES[0].id;
-    buildAvatarGrid(document.getElementById('hostJoinGrid'), hostManualStyle, taken, id => hostManualStyle = id);
-    document.getElementById('hostJoinName').value = '';
-    document.getElementById('hostJoinOverlay').classList.remove('hidden');
-  };
-  document.getElementById('hostJoinCancel').onclick = () => {
-    document.getElementById('hostJoinOverlay').classList.add('hidden');
-  };
-  document.getElementById('hostJoinConfirm').onclick = () => {
-    const name = document.getElementById('hostJoinName').value.trim();
-    if (!name || !hostManualStyle) return;
-    addOrUpdatePlayer({ id: genId(), name, styleId: hostManualStyle });
-    syncLobbyBroadcast();
-    document.getElementById('hostJoinOverlay').classList.add('hidden');
-  };
-
-  document.getElementById('backToLobbyBtn').onclick = () => {
-    document.getElementById('resultsOverlay').classList.add('hidden');
-    battleStarted = false; gameFinished = false;
-    players.forEach(p => { p.correct=0; p.wrong=0; p.dealt=0; p.added=0; p.xp=0; });
-    currentBossPhase = 0;
-    applyBossPhase(0);
-    bossHp = bossMaxHp;
-    updateBossHpUI();
-    renderPlayers(); renderLobbyPlayers(); syncLobbyBroadcast();
-    document.getElementById('lobbyOverlay').classList.remove('hidden');
-  };
-  document.getElementById('restartBattleBtn').onclick = () => {
-    document.getElementById('resultsOverlay').classList.add('hidden');
-    startBattle();
-  };
-
-  document.getElementById('clientJoinBtn').onclick = clientJoinSubmit;
-  document.getElementById('clientRetryBtn').onclick = () => {
-    if (!clientJoined) return;
-    hostConfirmed = false;
-    showClientJoined();
-  };
-  document.getElementById('clientRoomCodeInput').addEventListener('input', e => {
-    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-  });
-  document.getElementById('clientNameInput').addEventListener('keydown', e => {
-    if (e.key === 'Enter') clientJoinSubmit();
-  });
-}
-
-// ============================================================
-// 15. СТАРТ
-// ============================================================
-bindEvents();
-
-if (IS_HOST_URL) {
-  initHost();
-} else if (URL_JOIN_CODE) {
-  showClientScreen(URL_JOIN_CODE);
-  roomCode = URL_JOIN_CODE;
-  initClientNetwork(URL_JOIN_CODE);
-} else {
-  document.getElementById('roleOverlay').classList.remove('hidden');
-}
+// ---- авто-определение роли по URL
+(function autoStart() {
+  if (URL_JOIN_CODE) {
+    document.getElementById('roleOverlay').classList.add('hidden');
+    showClientScreen(URL_JOIN_CODE);
+    document.getElementById('clientRoomCodeInput').value = URL_JOIN_CODE;
+    document.getElementById('clientHeaderCode').textContent = URL_JOIN_CODE;
+    document.getElementById('clientCodeRow').classList.add('hidden');
+    roomCode = URL_JOIN_CODE;
+  }
+})();
 </script>
 </body>
 </html>
