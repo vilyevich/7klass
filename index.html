@@ -37,17 +37,20 @@
   /* ФОН МЕНЯЕТСЯ ПО ИГРЕ через CSS-переменную --game-bg */
   .game-container { position: relative; flex: 1; width: 100%; overflow: hidden; background: #0f172a var(--game-bg, url('bg.jpg')) center / cover no-repeat; }
   #bgCanvas { display: none; }
-  .students-layer { position: absolute; top: 17%; left: 1.2%; width: 72%; max-height: 52%; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 5px 4px; z-index: 5; overflow-y: auto; padding: 2px; scrollbar-width: none; }
+
+  /* ГЕРОИ ×2 + имя в 2 строки */
+  .students-layer { position: absolute; top: 14%; left: 1.2%; width: 72%; max-height: 56%; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 8px 6px; z-index: 5; overflow-y: auto; padding: 2px; scrollbar-width: none; }
   .students-layer::-webkit-scrollbar { display: none; }
-  .student { position: relative; width: 62px; display: flex; flex-direction: column; align-items: center; transition: transform 0.15s; }
+  .student { position: relative; width: 96px; display: flex; flex-direction: column; align-items: center; transition: transform 0.15s; }
   .student.attacking { animation: jumpAttack 0.65s ease; z-index: 12; }
   .student.hit { animation: shake 0.45s ease; }
   .student.answered-correct .name-tag { background: #bbf7d0; border-color: #16a34a; }
   .student.answered-wrong .name-tag { background: #fecaca; border-color: #dc2626; }
-  .avatar-canvas { width: 32px; height: 44px; image-rendering: pixelated; filter: drop-shadow(1px 2px 0 rgba(0,0,0,.28)); }
-  .name-row { display: flex; align-items: center; gap: 3px; margin-top: -4px; }
-  .status-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,.5); flex-shrink: 0; }
-  .name-tag { background: rgba(255,255,255,.9); border: 1px solid #94a3b8; border-radius: 4px; padding: 1px 4px; font-size: 10px; font-weight: 700; color: #1e293b; white-space: nowrap; max-width: 58px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+  .avatar-canvas { width: 64px; height: 88px; image-rendering: pixelated; filter: drop-shadow(2px 4px 0 rgba(0,0,0,.28)); }
+  .name-row { display: flex; align-items: flex-start; gap: 4px; margin-top: -8px; justify-content: center; max-width: 100%; }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,.5); flex-shrink: 0; margin-top: 4px; }
+  .name-tag { background: rgba(255,255,255,.92); border: 1px solid #94a3b8; border-radius: 5px; padding: 2px 5px; font-size: 12px; font-weight: 700; color: #1e293b; white-space: normal; line-height: 1.15; text-align: center; max-width: 82px; overflow-wrap: break-word; word-break: break-word; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+
   .boss-zone { position: absolute; right: 0.5%; bottom: 8%; width: 340px; height: 480px; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; pointer-events: none; }
   .boss-canvas { width: 310px; height: 400px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(4px 8px 0 rgba(0,0,0,.3)); transition: filter 0.6s ease; }
   .boss-zone.damaged .boss-canvas { animation: bossHit 0.4s ease; }
@@ -97,7 +100,8 @@
   .settings-grid-wide { grid-template-columns: 1fr 1fr; }
   .lobby-players { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; min-height: 60px; max-height: 155px; overflow-y: auto; padding: 6px; border: 1px dashed #334155; border-radius: 10px; }
   .lobby-empty { color: #64748b; font-size: 13px; padding: 10px; }
-  .lobby-chip { display: flex; align-items: center; gap: 6px; background: #1e293b; border: 1px solid #475569; border-radius: 20px; padding: 4px 10px 4px 6px; font-weight: 600; font-size: 13px; }
+  .lobby-chip { display: flex; align-items: center; gap: 6px; background: #1e293b; border: 1px solid #475569; border-radius: 20px; padding: 4px 10px 4px 6px; font-weight: 600; font-size: 13px; max-width: 180px; }
+  .lobby-chip span { white-space: normal; line-height: 1.15; overflow-wrap: break-word; word-break: break-word; text-align: left; }
   .chip-avatar { width: 20px; height: 28px; image-rendering: pixelated; }
   .chip-remove { background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 13px; padding: 0 2px; }
   .chip-remove:hover { color: #f87171; }
@@ -128,7 +132,8 @@
   .results-table th, .results-table td { border-bottom: 1px solid #334155; padding: 8px 10px; text-align: center; }
   .results-table th { background: #1e293b; color: #94a3b8; font-size: 12px; text-transform: uppercase; }
   .results-table td:first-child { font-weight: 900; color: #facc15; }
-  .results-player-cell { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .results-player-cell { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 180px; margin: 0 auto; }
+  .results-player-cell span { white-space: normal; line-height: 1.15; overflow-wrap: break-word; word-break: break-word; text-align: left; }
 
   #clientApp { position: fixed; inset: 0; z-index: 300; overflow-y: auto; background: radial-gradient(circle at top, #1e3a8a, #0f172a 75%); display: flex; flex-direction: column; align-items: center; padding: 14px; }
   .mobile-box { width: min(440px, 100%); background: #0f172a; border: 2px solid #475569; border-radius: 16px; padding: 16px; color: #f8fafc; box-shadow: 0 10px 0 rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 10px; }
@@ -298,7 +303,7 @@
 <div class="overlay hidden" id="hostJoinOverlay" style="z-index:250">
   <div class="card" style="width:min(480px,94vw)">
     <h2>Добавить игрока</h2>
-    <input type="text" id="hostJoinName" maxlength="14" placeholder="Имя игрока">
+    <input type="text" id="hostJoinName" maxlength="28" placeholder="Имя и фамилия">
     <div class="avatar-grid" id="hostJoinGrid"></div>
     <div style="display:flex;gap:10px;justify-content:flex-end">
       <button class="btn" id="hostJoinCancel">Отмена</button>
@@ -355,7 +360,7 @@
       </div>
       <div>
         <label style="font-size:12px;color:#94a3b8">Ваше имя:</label>
-        <input type="text" id="clientNameInput" maxlength="14" placeholder="Например: Аня">
+        <input type="text" id="clientNameInput" maxlength="28" placeholder="Например: Аня Иванова">
       </div>
       <div style="font-size:12px;color:#94a3b8;margin-top:4px">Выберите персонажа:</div>
       <div class="avatar-grid" id="clientAvatarGrid"></div>
@@ -778,10 +783,10 @@ let currentRound = null;
 let questionQueue = [];
 
 // НОВОЕ: игра, фаза босса, таймер
-let gameConfig = GAMES.files;      // активная игра (тема)
+let gameConfig = GAMES.files;
 let currentGameId = 'files';
 let currentBossPhase = 0;
-let timerSeconds = 25;             // 0 = без таймера
+let timerSeconds = 25;
 let timerRemaining = 0;
 let answerTimerId = null;
 
@@ -1145,7 +1150,6 @@ function applyGameToUI() {
   applyBossPhase(0);
   showBossSpeech(g.phrases.intro);
 
-  // НОВОЕ: фон под текущую игру (с fallback на bg.jpg)
   setGameBg(g.bg || 'bg.jpg');
 }
 
@@ -1173,7 +1177,6 @@ function initHost() {
   document.getElementById('clientApp').classList.add('hidden');
   document.getElementById('hostApp').classList.remove('hidden');
 
-  // Применяем выбранную в select игру (по умолчанию files)
   currentGameId = document.getElementById('cfgGame').value || 'files';
   gameConfig = GAMES[currentGameId];
   timerSeconds = Math.max(0, Number(document.getElementById('cfgTimer').value) || 0);
@@ -1246,7 +1249,7 @@ function hostHandleIncoming(msg) {
 
 function addOrUpdatePlayer({ id, name, styleId }) {
   id = id || genId();
-  name = String(name || 'Ученик').trim().slice(0, 14) || 'Ученик';
+  name = String(name || 'Ученик').trim().slice(0, 28) || 'Ученик';
   const existing = players.find(p => p.id === id);
   if (existing) {
     existing.name = name;
@@ -1943,7 +1946,7 @@ document.getElementById('clientJoinBtn').onclick = () => {
     note.textContent = 'Введите код комнаты из 5 символов.';
     return;
   }
-  const name = (document.getElementById('clientNameInput').value || '').trim().slice(0, 14);
+  const name = (document.getElementById('clientNameInput').value || '').trim().slice(0, 28);
   if (!name) {
     note.textContent = 'Введите имя.';
     return;
